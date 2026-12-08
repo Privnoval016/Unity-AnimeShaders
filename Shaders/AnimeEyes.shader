@@ -63,6 +63,8 @@ Shader "Anime/Eyes"
         [HDR] [AnimeShowWith(_Emission)] _EmissionColor("Emission Colour", Color) = (0, 0, 0, 1)
         [Toggle(_ANIME_EMISSION_MAP)] [AnimeShowWith(_Emission)] _EmissionMapOn("Use Emission Map", Float) = 0
         [NoScaleOffset] [AnimeShowWith(_EmissionMapOn)] _EmissionMap("Emission Map", 2D) = "white" {}
+        [ToggleUI] [AnimeShowWith(_Emission)] [AnimeOwn] _EmissionVertexMask("Mask By Vertex Colour", Float) = 0
+        [Enum(R, 0, G, 1, B, 2, A, 3)] [AnimeShowWith(_EmissionVertexMask)] [AnimeOwn] _EmissionVertexChannel("Mask Channel", Float) = 0
 
         [AnimeSection(Normal Map and Clipping)]
         [Toggle(_NORMALMAP)] _NormalMapOn("Use Normal Map", Float) = 0
@@ -90,6 +92,7 @@ Shader "Anime/Eyes"
         HLSLINCLUDE
         #define ANIME_GROUP_BODY
         #define ANIME_GROUP_EMISSION
+        #define ANIME_GROUP_EMISSION_VERTEX_MASK
         #define ANIME_GROUP_RIM
         #define ANIME_GROUP_COLOUR
         #define ANIME_GROUP_EYES

@@ -44,6 +44,8 @@ _Emission: Glow: adds colour unaffected by light (eyes, gems, magic).
 _EmissionColor: The glow's colour and strength (HDR: above 1 blooms).
 _EmissionMap: Where it glows, times Emission Colour.
 _EmissionMapOn: Takes where it glows from a texture.
+_EmissionVertexChannel: Which vertex colour channel marks where it glows.
+_EmissionVertexMask: Glows only where the mesh's vertex colour marks it (a mark written on import), times Emission Colour.
 _ExtraLightCap: The most the additional lights can add together, so a crowd of lights never washes it out.
 _ExtraLightStrength: How strongly the additional lights add.
 _ExtraLights: Point and spot lights add to its colour, through the same two tones.

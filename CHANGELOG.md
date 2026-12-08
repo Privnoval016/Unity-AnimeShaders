@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.1 (2026-12-08)
+
+- `Anime/Eyes`: **Mask By Vertex Colour** and **Mask Channel** (`_EmissionVertexMask`, `_EmissionVertexChannel`; a new
+  feature group, `ANIME_GROUP_EMISSION_VERTEX_MASK`): emission times one vertex colour channel, so one eye of two can glow.
+  Off by default (every existing material unchanged); no keyword, no new variant; the colour and one interpolator are
+  read only in that shader.
+
 ## 0.6.0 (2026-11-18)
 
 - Quality tiers (`Runtime/Quality/`): `AnimeQualityTiers` (a drop set per pipeline asset), `AnimeTiers` (the one writer

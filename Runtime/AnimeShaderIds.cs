@@ -260,6 +260,18 @@ namespace AnimeShaders
             /** <summary>The property id of _EmissionColor.</summary> */
             public static readonly int EmissionColor = Shader.PropertyToID(EmissionColorName);
 
+            /** <summary>The name _EmissionVertexMask.</summary> */
+            public const string EmissionVertexMaskName = "_EmissionVertexMask";
+
+            /** <summary>The property id of _EmissionVertexMask.</summary> */
+            public static readonly int EmissionVertexMask = Shader.PropertyToID(EmissionVertexMaskName);
+
+            /** <summary>The name _EmissionVertexChannel.</summary> */
+            public const string EmissionVertexChannelName = "_EmissionVertexChannel";
+
+            /** <summary>The property id of _EmissionVertexChannel.</summary> */
+            public static readonly int EmissionVertexChannel = Shader.PropertyToID(EmissionVertexChannelName);
+
             /** <summary>The name _OutlineColor.</summary> */
             public const string OutlineColorName = "_OutlineColor";
 

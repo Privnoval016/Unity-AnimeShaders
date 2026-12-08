@@ -123,6 +123,10 @@ CBUFFER_START(UnityPerMaterial)
 #if defined(ANIME_GROUP_EMISSION)
     half4 _EmissionColor;
 #endif
+#if defined(ANIME_GROUP_EMISSION_VERTEX_MASK)
+    half _EmissionVertexMask;
+    half _EmissionVertexChannel;
+#endif
 #if defined(ANIME_GROUP_INSIDE)
     half4 _InsideTint;
     half _InsideDarken;

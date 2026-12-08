@@ -104,7 +104,10 @@ outside the body, so a hat, hair or an arm never shades it and nothing crawls as
 and the light still does; the body then fades into shade with the shadow map's own filtering. Under screen-space
 shadows it falls back to the surface. Additional lights cast their shadows when the pipeline gives them. Additional lights go through the same ramp
 at `_ExtraLightStrength`, capped by `_ExtraLightCap` (a toggle, off by default). The rim is a fresnel band. Emission is
-added after the tones and is never darkened. Ambient is the probe's average, or the director's tint, added gently to the
+added after the tones and is never darkened. On `Anime/Eyes` (the emission vertex mask group,
+`ANIME_GROUP_EMISSION_VERTEX_MASK`), **Mask By Vertex Colour** (`_EmissionVertexMask`, a float, off by default) multiplies
+the emission by one vertex colour channel (**Mask Channel**), so only marked vertices glow (one eye of two); no keyword,
+one interpolator, only in that shader. Ambient is the probe's average, or the director's tint, added gently to the
 shadow tone.
 
 ### Keywords (forward pass)
