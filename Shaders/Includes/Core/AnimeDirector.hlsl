@@ -14,7 +14,9 @@
 //   _AnimeDirector[World]Ambient      rgb: ambient colour, w: weight 0..1 of replacing the probe's ambient
 //   _AnimeDirector[World]Scalars      x: cast shadow strength multiplier MINUS 1; y: rim and z: line width multipliers
 //                                     MINUS 1 (characters only), the world's y: the sky's and haze's brightness
-//                                     multiplier MINUS 1 (read by every shader the haze reaches); w: reserved (keep 0)
+//                                     multiplier MINUS 1 (read by every shader the haze reaches), the world's z: the
+//                                     cloud cover the sky is raised to (0..1, a floor on the sky's own); w: reserved (keep 0)
+//   _AnimeDirectorSkyTint          rgb: the sky's, its clouds' and the haze's colour multiplier MINUS 1 (linear)
 //
 //   _AnimeTierDrops                the features a quality tier drops, as the sum of their bits (AnimeTierDrop's values:
 //                                 1 the fresnel rim, 2 the second band, 4 the angel ring, 8 the extra lights; AnimeTiers
@@ -36,6 +38,7 @@ CBUFFER_START(AnimeDirector)
     float4 _AnimeDirectorWorldShadowColor;
     float4 _AnimeDirectorWorldAmbient;
     float4 _AnimeDirectorWorldScalars;
+    float4 _AnimeDirectorSkyTint;
     float _AnimeTierDrops;
 CBUFFER_END
 
@@ -112,6 +115,18 @@ float AnimeDirectorOutlineWidthMultiplier()
 half AnimeDirectorSkyMultiplier()
 {
     return max(0.0h, 1.0h + half(_AnimeDirectorWorldScalars.y));
+}
+
+// The sky's and the haze's colour: its brightness times its tint, so the haze and the sky agree at the horizon.
+half3 AnimeDirectorSkyColour()
+{
+    return AnimeDirectorSkyMultiplier() * max(0.0h, 1.0h + half3(_AnimeDirectorSkyTint.rgb));
+}
+
+// The cloud cover the director raises the sky to (0 leaves the sky's own).
+half AnimeDirectorSkyCover()
+{
+    return saturate(half(_AnimeDirectorWorldScalars.z));
 }
 
 #endif

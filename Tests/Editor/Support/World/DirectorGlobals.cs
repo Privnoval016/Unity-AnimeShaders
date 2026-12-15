@@ -12,7 +12,7 @@ namespace AnimeShaders.Tests
         private static readonly int[] All =
         {
             Director.LightDirection, Director.LightColor, Director.ShadowColor, Director.Ambient, Director.Scalars,
-            Director.WorldLightColor, Director.WorldShadowColor, Director.WorldAmbient, Director.WorldScalars,
+            Director.WorldLightColor, Director.WorldShadowColor, Director.WorldAmbient, Director.WorldScalars, Director.SkyTint,
         };
 
         private readonly Vector4[] _before = new Vector4[All.Length];

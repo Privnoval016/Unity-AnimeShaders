@@ -7,6 +7,7 @@
 // derivative).
 
 #include "AnimeWorld.hlsl"
+#include "AnimeDirector.hlsl"
 
 // The lowest the sun's height is taken as when projecting shadows, so a sun on the horizon throws them far, not to infinity.
 #define ANIME_CLOUD_MIN_SUN_HEIGHT 0.05
@@ -24,8 +25,9 @@
 half AnimeCloudDensity(float2 planeXZ)
 {
     half density = 0.0h;
+    half coverage = max(half(_AnimeCloudShape.y), AnimeDirectorSkyCover());
     UNITY_BRANCH
-    if (_AnimeCloudShape.y > 0.0)
+    if (coverage > 0.0h)
     {
         float2 uv = (planeXZ - _AnimeCloudMotion.xy * _Time.y) * _AnimeCloudShape.x;
         float2 turned = float2(uv.x * ANIME_CLOUD_SECOND_COS - uv.y * ANIME_CLOUD_SECOND_SIN, uv.x * ANIME_CLOUD_SECOND_SIN + uv.y * ANIME_CLOUD_SECOND_COS);
@@ -33,7 +35,7 @@ half AnimeCloudDensity(float2 planeXZ)
         half second = SAMPLE_TEXTURE2D_BIAS(_AnimeCloudNoise, sampler_AnimeCloudNoise, turned * ANIME_CLOUD_SECOND_SCALE + ANIME_CLOUD_SECOND_OFFSET, _AnimeCloudMotion.z).g;
         half shape = saturate((first + second - 1.0h) * 1.41421h + 0.5h);
         half width = max(max(half(fwidth(shape)), half(_AnimeCloudShape.z)), 1e-3h);
-        half threshold = (1.0h - half(_AnimeCloudShape.y)) * (1.0h + 2.0h * width) - width;
+        half threshold = (1.0h - coverage) * (1.0h + 2.0h * width) - width;
         density = smoothstep(threshold - width, threshold + width, shape);
     }
     return density;

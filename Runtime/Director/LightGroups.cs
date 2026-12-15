@@ -163,7 +163,11 @@ namespace AnimeShaders
         #endregion
     }
 
-    /** <summary>A multiplier on the sky's and the haze's brightness, together, so far ground still meets the sky (1: no change).</summary> */
+    /**
+     * <summary>The sky under a light: a multiplier on the sky's and the haze's brightness together, so far ground still
+     * meets the sky (1: no change), a cover of cloud raised toward overcast, a tint the sky, its clouds and the haze take,
+     * and how long a change of sky takes to roll in and out (a storm gathering).</summary>
+     */
     [Serializable]
     public sealed class LightSky : LightGroup
     {
@@ -172,12 +176,30 @@ namespace AnimeShaders
         [Tooltip("Multiplies the sky and the haze together (1 no change, below 1 dimmer).")]
         [SerializeField, Range(0f, 2f)] private float brightness = 1f;
 
+        [Tooltip("Raises the cloud cover toward overcast (0 the sky's own cover, 1 cloud everywhere); never lowers it. Thickens a sky that has clouds (its preset has cloud noise); the far ground's cloud shadows follow where the preset casts them.")]
+        [SerializeField, Range(0f, 1f)] private float cover;
+
+        [Tooltip("A colour the sky, its clouds and the haze are multiplied by (a storm's slate). Its alpha 0: unset, a lower light's tint shows.")]
+        [SerializeField] private Color tint = new(1f, 1f, 1f, 0f);
+
+        [Tooltip("Seconds a change of sky (to this light, or away from it) eases over, on real time; 0 changes at once.")]
+        [SerializeField, Min(0f)] private float rollsOver;
+
         #endregion
 
         #region Properties
 
         /** <summary>The sky and haze multiplier.</summary> */
         public float Brightness { get => brightness; set => brightness = value; }
+
+        /** <summary>The cloud cover it raises to, 0 to 1.</summary> */
+        public float Cover { get => cover; set => cover = Mathf.Clamp01(value); }
+
+        /** <summary>The sky's tint; alpha 0 leaves a lower light's.</summary> */
+        public Color Tint { get => tint; set => tint = value; }
+
+        /** <summary>Seconds a change of sky eases over.</summary> */
+        public float RollsOver { get => rollsOver; set => rollsOver = Mathf.Max(0f, value); }
 
         #endregion
     }

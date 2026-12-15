@@ -252,14 +252,21 @@ groups, each with its own **Overrides** switch; a group switched off leaves what
 **Direction** (yaw and pitch toward the light, world space, and how much of it replaces the scene's light),
 **Colours** (light and shadow, multipliers: white changes nothing), **Ambient** (a colour and how much it replaces the
 probe's) and **Strengths** (cast shadow, rim and line width, multipliers). The world's: Colours, Ambient, its cast
-shadow, and **Sky** (the sky and the haze together, so far ground still meets the sky), adjusting the sky preset's light,
-never its direction (the sun's angle is the preset's).
+shadow, and **Sky** (the sky and the haze together, so far ground still meets the sky: its **Brightness**; a **Cover** of
+cloud raised toward overcast, a floor on the preset's own, thickening a sky that has clouds (a preset with cloud noise), the far ground's cloud shadows
+following where the preset casts them; a **Tint** the sky,
+its clouds and the haze take, its alpha 0 leaving a lower light's tint; and **Rolls Over**, the seconds a change of sky
+eases in and out over, on real time, so a storm gathers and clears instead of snapping), adjusting the sky preset's
+light, never its direction (the sun's angle is the preset's).
 
 **`AnimeLightDirector`** keeps the lights pushed (`Push(set, level)` returns a `LightToken`; disposing it removes that
 light, and disposing again or late does nothing). Each group comes from the highest light switching it on; levels are
 **Base** (a sky preset's, pushed by its applier), **Area** (a `LightArea`) and **Shot** (a project's, a cut in a
 sequence); at one level the later push wins. It writes the globals only when a light is pushed, removed or edited
-(`Changed`, called by the set's `OnValidate`), and zeroes them on a domain reload and as Play Mode starts.
+(`Changed`, called by the set's `OnValidate`), and while the sky eases (`SkyEase`: each frame before rendering, and the
+Editor's update outside Play Mode, only until it settles; a change eases over the longer of the old and new skies' Rolls
+Over, from wherever the sky is); clearing and isolating put the sky at rest at once (asked during a suspension, once it ends); a suspension writes no
+light meanwhile, the ease keeping its clock. It zeroes them on a domain reload and as Play Mode starts.
 `Suspend()` (or `BeginSuspend`/`EndSuspend`) renders with no director light until the last scope ends, for offscreen
 stages; `Isolate()` sets the lights aside and starts with none, putting back those not removed meanwhile, for tests.
 

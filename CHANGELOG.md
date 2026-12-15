@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.7.0 (2026-12-15)
+
+- The light director's **Sky** group gains **Cover** (cloud raised toward overcast, a floor on the preset's: the cloud
+  field the sky and the far ground's cloud shadows read takes the higher), **Tint** (the sky's, its clouds' and the haze's
+  colour, `_AnimeDirectorSkyTint` in the director's buffer; alpha 0 unset) and **Rolls Over** (a change of sky eased over
+  real seconds by `SkyEase`, ticking only while it eases). The haze's brightness is a colour now
+  (`AnimeHazeAlongAt(..., half3)`; a scalar still passes), and `AnimeDirectorSkyColour()` gives the sky's and haze's
+  together. Defaults change nothing (every existing light set unchanged); no keyword, no new variant. Tests: `SkyEaseTests`.
+
 ## 0.6.1 (2026-12-08)
 
 - `Anime/Eyes`: **Mask By Vertex Colour** and **Mask Channel** (`_EmissionVertexMask`, `_EmissionVertexChannel`; a new

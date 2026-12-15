@@ -15,7 +15,7 @@
 
 // <colour> seen through the haze, its colour times <brightness>, along a ray from <origin> in the unit direction <ray>
 // for <distance> metres.
-half3 AnimeHazeAlongAt(half3 colour, float3 origin, float3 ray, float distance, half brightness)
+half3 AnimeHazeAlongAt(half3 colour, float3 origin, float3 ray, float distance, half3 brightness)
 {
     float start = _AnimeHazeShape.x;
     float travelled = max(distance - start, 0.0);
@@ -37,7 +37,7 @@ half3 AnimeHazeAlongAt(half3 colour, float3 origin, float3 ray, float distance, 
 // whole, takes AnimeHazeAlongAt at 1).
 half3 AnimeHazeAlong(half3 colour, float3 origin, float3 ray, float distance)
 {
-    return AnimeHazeAlongAt(colour, origin, ray, distance, AnimeDirectorSkyMultiplier());
+    return AnimeHazeAlongAt(colour, origin, ray, distance, AnimeDirectorSkyColour());
 }
 
 // <colour> of a surface at <positionWS> seen from the camera through the haze.
