@@ -126,6 +126,7 @@ namespace AnimeShaders.Tests
         public void ADestroyedRenderersSlot_IsDropped_AsAnOwnerLetsGo()
         {
             var slots = (System.Collections.IDictionary)typeof(AnimeBlocks).GetField("Slots", BindingFlags.NonPublic | BindingFlags.Static).GetValue(null);
+            AnimeBlocks.Release(_a);
             var gone = new GameObject("Gone").AddComponent<MeshRenderer>();
             gone.sharedMaterials = new Material[1];
             AnimeBlocks.Write(_b, gone, 0, Values(First, 1f));

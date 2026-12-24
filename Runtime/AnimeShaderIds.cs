@@ -1428,6 +1428,12 @@ namespace AnimeShaders
             /** <summary>The fade level of a fully faded renderer: nothing draws, line included.</summary> */
             public const uint Full = 255u;
 
+            /** <summary>The SubShader tag a shader says it reads the fade by.</summary> */
+            public const string Tag = "AnimeFade";
+
+            /** <summary>The value of the fade tag on a shader that reads the fade.</summary> */
+            public const string TagValue = "True";
+
             #endregion
         }
     }

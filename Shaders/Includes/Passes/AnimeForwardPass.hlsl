@@ -8,6 +8,9 @@
 // decals and vertex lights; the ambient comes from the probe's average (or the director's tint). An entry shader's pass
 // may define ANIME_FORWARD_ALPHA (an expression over the fragment's input and inputData) for the colour's alpha, for a
 // blended pass; otherwise it is 1.
+// An entry shader may also define ANIME_EXTRA_UVS: its hook then takes the mesh's second and third UV sets too, void
+// AnimeCustomSurface(float3 positionWS, float2 uv, float2 uv1, float2 uv2, inout AnimeSurface surface). One with a clip
+// of its own (ANIME_CUSTOM_CLIP, Core/AnimeCustomClip.hlsl) has it called after the hook, as the alpha clip is.
 // A shader in the emission vertex mask group (ANIME_GROUP_EMISSION_VERTEX_MASK) reads the vertex colour: with the
 // material's mask on, emission is multiplied by the chosen channel, so only marked vertices glow.
 // AnimeInitializeInputData follows URP's LitForwardPass.hlsl InitializeInputData (Unity Companion License).
@@ -25,12 +28,20 @@
     #define ANIME_REQUIRES_TANGENT_INTERPOLATOR
 #endif
 
+#if defined(ANIME_EXTRA_UVS) || defined(ANIME_CUSTOM_CLIP)
+    #define ANIME_REQUIRES_EXTRA_UV_INTERPOLATOR
+#endif
+
 struct AnimeForwardAttributes
 {
     float4 positionOS : POSITION;
     float3 normalOS : NORMAL;
     float4 tangentOS : TANGENT;
     float2 texcoord : TEXCOORD0;
+#if defined(ANIME_REQUIRES_EXTRA_UV_INTERPOLATOR)
+    float2 texcoord1 : TEXCOORD1;
+    float2 texcoord2 : TEXCOORD2;
+#endif
 #if defined(ANIME_GROUP_EMISSION_VERTEX_MASK)
     half4 color : COLOR;
 #endif
@@ -51,6 +62,9 @@ struct AnimeForwardVaryings
     half fogFactor : TEXCOORD5;
 #if defined(REQUIRES_VERTEX_SHADOW_COORD_INTERPOLATOR)
     float4 shadowCoord : TEXCOORD6;
+#endif
+#if defined(ANIME_REQUIRES_EXTRA_UV_INTERPOLATOR)
+    float4 extraUV : TEXCOORD7;
 #endif
     float4 positionCS : SV_POSITION;
     UNITY_VERTEX_INPUT_INSTANCE_ID
@@ -83,6 +97,9 @@ AnimeForwardVaryings AnimeForwardVertex(AnimeForwardAttributes input)
 #endif
 #if defined(ANIME_GROUP_EMISSION_VERTEX_MASK)
     output.emissionMask = input.color[(uint)_EmissionVertexChannel];
+#endif
+#if defined(ANIME_REQUIRES_EXTRA_UV_INTERPOLATOR)
+    output.extraUV = float4(input.texcoord1, input.texcoord2);
 #endif
     output.positionCS = AnimeFadeCull(vertexInput.positionCS);
     return output;
@@ -157,8 +174,15 @@ void AnimeForwardFragment(
         surface.emission *= input.emissionMask;
 #endif
 #if defined(ANIME_CUSTOM_SURFACE)
+#if defined(ANIME_EXTRA_UVS)
+    AnimeCustomSurface(input.positionWS, input.uv, input.extraUV.xy, input.extraUV.zw, surface);
+#else
     AnimeCustomSurface(input.positionWS, input.uv, surface);
+#endif
     AnimeAlphaClip(surface.alpha);
+#endif
+#if defined(ANIME_CUSTOM_CLIP)
+    AnimeCustomClip(input.extraUV.xy);
 #endif
 #if defined(ANIME_GROUP_INSIDE)
     [branch] if (faceSign < 0.0h && ANIME_INSIDE_TONE_ON)

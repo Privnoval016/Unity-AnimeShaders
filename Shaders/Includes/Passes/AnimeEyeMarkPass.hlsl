@@ -8,6 +8,7 @@
 
 #include "../Core/AnimeSurface.hlsl"
 #include "../Core/AnimeFade.hlsl"
+#include "../Core/AnimeCustomClip.hlsl"
 #include "../Character/AnimeHairDepth.hlsl"
 
 // Hair nearer than the eye by less than this is the eye's own surface, not hair in front of it.
@@ -17,6 +18,7 @@ struct AnimeEyeMarkAttributes
 {
     float4 positionOS : POSITION;
     float2 texcoord : TEXCOORD0;
+    ANIME_CLIP_INPUT
     UNITY_VERTEX_INPUT_INSTANCE_ID
 };
 
@@ -24,6 +26,7 @@ struct AnimeEyeMarkVaryings
 {
     float2 uv : TEXCOORD0;
     float eyeDepth : TEXCOORD1;
+    ANIME_CLIP_INTERPOLATOR(TEXCOORD2)
     float4 positionCS : SV_POSITION;
     UNITY_VERTEX_INPUT_INSTANCE_ID
     UNITY_VERTEX_OUTPUT_STEREO
@@ -39,6 +42,7 @@ AnimeEyeMarkVaryings AnimeEyeMarkVertex(AnimeEyeMarkAttributes input)
     output.uv = TRANSFORM_TEX(input.texcoord, _BaseMap);
     output.eyeDepth = -TransformWorldToView(positionWS).z;
     output.positionCS = AnimeFadeCull(TransformWorldToHClip(positionWS));
+    ANIME_CLIP_COPY(input, output)
     return output;
 }
 
@@ -47,6 +51,7 @@ half4 AnimeEyeMarkFragment(AnimeEyeMarkVaryings input) : SV_TARGET
     UNITY_SETUP_INSTANCE_ID(input);
     UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
     AnimeFadeClip(input.positionCS);
+    ANIME_CLIP(input)
 #if defined(_ALPHATEST_ON)
     AnimeAlphaClip(AnimeSampleBase(input.uv).a * _BaseColor.a);
 #endif

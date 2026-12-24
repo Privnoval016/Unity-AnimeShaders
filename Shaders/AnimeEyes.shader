@@ -85,6 +85,7 @@ Shader "Anime/Eyes"
             "RenderPipeline" = "UniversalPipeline"
             "Queue" = "Geometry+10"
             "IgnoreProjector" = "True"
+            "AnimeFade" = "True"
             "AnimePreview" = "Ball"
         }
         LOD 300

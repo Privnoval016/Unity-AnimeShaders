@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.8.0 (2026-12-24)
+
+- An entry shader's own clip, `ANIME_CUSTOM_CLIP` (`Core/AnimeCustomClip.hlsl`): `void AnimeCustomClip(float2 uv1)`,
+  called by every pass, so what it drops is gone from the colour, the line, the rim, the shadow, the depth and the normals
+  alike (a body drawn in along its length). `ANIME_EXTRA_UVS`: the surface hook also takes the mesh's second and third UV
+  sets. Neither defined, no vertex input, interpolator or discard is added.
+- `AnimeFade.ReadsFade` asks the shader's own SubShader tag (`"AnimeFade" = "True"`) instead of a list of names, so a
+  project's shader over the pack's passes can fade. The character, face, hair and eye shaders carry it.
+- Tests: `CustomClipTests`, through a probe entry shader.
+
 ## 0.7.0 (2026-12-15)
 
 - The light director's **Sky** group gains **Cover** (cloud raised toward overcast, a floor on the preset's: the cloud

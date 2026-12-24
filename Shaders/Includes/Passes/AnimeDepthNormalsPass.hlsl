@@ -6,12 +6,14 @@
 
 #include "../Core/AnimeSurface.hlsl"
 #include "../Core/AnimeFade.hlsl"
+#include "../Core/AnimeCustomClip.hlsl"
 
 struct AnimeDepthNormalsAttributes
 {
     float4 positionOS : POSITION;
     float4 tangentOS : TANGENT;
     float2 texcoord : TEXCOORD0;
+    ANIME_CLIP_INPUT
     float3 normalOS : NORMAL;
     UNITY_VERTEX_INPUT_INSTANCE_ID
 };
@@ -22,6 +24,7 @@ struct AnimeDepthNormalsVaryings
 #if defined(_ALPHATEST_ON)
     float2 uv : TEXCOORD1;
 #endif
+    ANIME_CLIP_INTERPOLATOR(TEXCOORD3)
     float3 normalWS : TEXCOORD2;
     UNITY_VERTEX_INPUT_INSTANCE_ID
     UNITY_VERTEX_OUTPUT_STEREO
@@ -37,6 +40,7 @@ AnimeDepthNormalsVaryings AnimeDepthNormalsVertex(AnimeDepthNormalsAttributes in
     output.uv = TRANSFORM_TEX(input.texcoord, _BaseMap);
 #endif
     output.positionCS = AnimeFadeCull(TransformObjectToHClip(input.positionOS.xyz));
+    ANIME_CLIP_COPY(input, output)
     output.normalWS = NormalizeNormalPerVertex(TransformObjectToWorldNormal(input.normalOS));
     return output;
 }
@@ -53,6 +57,7 @@ void AnimeDepthNormalsFragment(
     UNITY_SETUP_INSTANCE_ID(input);
     UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
     AnimeFadeClip(input.positionCS);
+    ANIME_CLIP(input)
 #if defined(_ALPHATEST_ON)
     AnimeAlphaClip(AnimeSampleBase(input.uv).a * _BaseColor.a);
 #endif

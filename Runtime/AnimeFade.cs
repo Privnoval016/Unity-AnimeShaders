@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace AnimeShaders
 {
@@ -40,14 +41,11 @@ namespace AnimeShaders
             }
         }
 
-        /** <summary>Whether <paramref name="shader" /> reads the fade: the character, face, hair and eye shaders (the world's and the ground's leave it out).</summary> */
+        /** <summary>Whether <paramref name="shader" /> reads the fade: its first SubShader says so (the tag <c>"AnimeFade" = "True"</c>), as the character, face, hair and eye shaders do and a project's own shader over the pack's passes can (the world's and the ground's leave it out).</summary> */
         public static bool ReadsFade(Shader shader)
         {
-            if (shader == null)
-                return false;
-            string name = shader.name;
-            return name == AnimeShaderIds.CharacterShader || name == AnimeShaderIds.FaceShader || name == AnimeShaderIds.HairShader
-                || name == AnimeShaderIds.EyesShader;
+            return shader != null && shader.subshaderCount > 0
+                && shader.FindSubshaderTagValue(0, new ShaderTagId(AnimeShaderIds.Fade.Tag)) == new ShaderTagId(AnimeShaderIds.Fade.TagValue);
         }
 
         /** <summary>Whether <paramref name="renderer" /> can fade: a mesh or skinned renderer whose every material reads the fade (none: false).</summary> */

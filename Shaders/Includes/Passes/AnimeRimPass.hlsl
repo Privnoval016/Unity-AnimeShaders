@@ -13,6 +13,7 @@
     #error The rim pass needs ANIME_GROUP_RIM and ANIME_GROUP_LINE in the shader's HLSLINCLUDE.
 #endif
 #include "../Core/AnimeFade.hlsl"
+#include "../Core/AnimeCustomClip.hlsl"
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
 
 struct AnimeRimAttributes
@@ -20,6 +21,7 @@ struct AnimeRimAttributes
     float4 positionOS : POSITION;
     float3 normalOS : NORMAL;
     float2 texcoord : TEXCOORD0;
+    ANIME_CLIP_INPUT
     UNITY_VERTEX_INPUT_INSTANCE_ID
 };
 
@@ -28,6 +30,7 @@ struct AnimeRimVaryings
     float2 uv : TEXCOORD0;
     float3 positionWS : TEXCOORD1;
     float3 normalWS : TEXCOORD2;
+    ANIME_CLIP_INTERPOLATOR(TEXCOORD3)
     float4 positionCS : SV_POSITION;
     UNITY_VERTEX_INPUT_INSTANCE_ID
     UNITY_VERTEX_OUTPUT_STEREO
@@ -43,6 +46,7 @@ AnimeRimVaryings AnimeRimVertex(AnimeRimAttributes input)
     output.positionWS = TransformObjectToWorld(input.positionOS.xyz);
     output.normalWS = TransformObjectToWorldNormal(input.normalOS);
     output.positionCS = AnimeFadeCull(TransformWorldToHClip(output.positionWS));
+    ANIME_CLIP_COPY(input, output)
     return output;
 }
 
@@ -82,6 +86,7 @@ half4 AnimeRimFragment(AnimeRimVaryings input, FRONT_FACE_TYPE isFront : FRONT_F
 
     // A fading body takes no rim: every dithered hole would read as an edge.
     clip(AnimeFadeLevel() == 0u ? 1.0 : -1.0);
+    ANIME_CLIP(input)
 #if defined(_ALPHATEST_ON)
     AnimeAlphaClip(AnimeSampleBase(input.uv).a * _BaseColor.a);
 #endif

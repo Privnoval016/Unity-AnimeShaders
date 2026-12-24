@@ -117,6 +117,7 @@ Shader "Anime/Character"
             "RenderPipeline" = "UniversalPipeline"
             "Queue" = "Geometry"
             "IgnoreProjector" = "True"
+            "AnimeFade" = "True"
             "AnimePreview" = "Ball"
         }
         LOD 300

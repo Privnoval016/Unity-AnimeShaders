@@ -23,6 +23,7 @@
 #endif
 #include "../Core/AnimeDirector.hlsl"
 #include "../Core/AnimeFade.hlsl"
+#include "../Core/AnimeCustomClip.hlsl"
 #include "../Core/AnimeFog.hlsl"
 
 // An outline channel w above this marks an open edge; its angle is w less the offset (AnimeShaderIds).
@@ -35,6 +36,7 @@ struct AnimeOutlineAttributes
     float3 normalOS : NORMAL;
     float4 tangentOS : TANGENT;
     float2 texcoord : TEXCOORD0;
+    ANIME_CLIP_INPUT
 #if defined(_ANIME_OUTLINE_BAKED)
     float4 outlineNormal : TEXCOORD3;
 #endif
@@ -47,6 +49,7 @@ struct AnimeOutlineVaryings
     float2 uv : TEXCOORD0;
     float3 positionWS : TEXCOORD1;
     half fogFactor : TEXCOORD2;
+    ANIME_CLIP_INTERPOLATOR(TEXCOORD3)
     float4 positionCS : SV_POSITION;
     UNITY_VERTEX_INPUT_INSTANCE_ID
     UNITY_VERTEX_OUTPUT_STEREO
@@ -148,6 +151,7 @@ AnimeOutlineVaryings AnimeOutlineVertex(AnimeOutlineAttributes input)
     output.positionCS = TransformWorldToHClip(hullWS);
     output.fogFactor = ComputeFogFactor(output.positionCS.z);
     output.positionCS = AnimeFadeCull(output.positionCS);
+    ANIME_CLIP_COPY(input, output)
     return output;
 }
 
@@ -163,6 +167,7 @@ void AnimeOutlineFragment(
     UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
 
     AnimeFadeClip(input.positionCS);
+    ANIME_CLIP(input)
 
     half3 color = _OutlineColor.rgb;
 #if defined(_ALPHATEST_ON) || defined(_ANIME_OUTLINE_BASETINT)
