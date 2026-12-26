@@ -38,7 +38,7 @@ namespace AnimeShaders.Tests
 
         private static readonly string[] NormalMapAlone = { AnimeShaderIds.Keywords.NormalmapName };
 
-        private static readonly string[] PackShaders = { "Anime/Character", "Anime/World", "Anime/Ground", "Anime/Sky", AnimeShaderIds.FaceShader, AnimeShaderIds.HairShader, AnimeShaderIds.EyesShader, AnimeShaderIds.GrassShader };
+        private static readonly string[] PackShaders = { "Anime/Character", "Anime/World", "Anime/Ground", "Anime/Sky", AnimeShaderIds.FaceShader, AnimeShaderIds.HairShader, AnimeShaderIds.EyesShader, AnimeShaderIds.GrassShader, AnimeShaderIds.MoteShader, AnimeShaderIds.SmokeShader, AnimeShaderIds.LightShaftShader };
 
         #endregion
 

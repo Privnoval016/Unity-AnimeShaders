@@ -8,7 +8,7 @@ namespace AnimeShaders.Tests
 {
     /**
      * <summary>The grass shader drawn on one made blade, judged by where it covers the frame: the wind moves its tip and
-     * never its root, it thins to nothing past its thinning distances, and nothing grows inside the ground's circle.</summary>
+     * never its root, it thins to nothing past its thinning distances, nothing grows inside the ground's circle, and a bender beside it pushes its tip aside.</summary>
      */
     public class GrassRenderTests
     {
@@ -24,6 +24,7 @@ namespace AnimeShaders.Tests
         private Material _material;
         private Vector4 _windBefore;
         private Vector4 _motionBefore;
+        private BenderGlobals _benders;
 
         #endregion
 
@@ -62,6 +63,26 @@ namespace AnimeShaders.Tests
 
         private void Wind(float strength) => Shader.SetGlobalVector(Ids.AnimeWind, new Vector4(1f, 0f, strength, 0f));
 
+        private void Bender(Vector3 centre, float radius)
+        {
+            var holder = new GameObject("Bender");
+            _made.Add(holder);
+            holder.transform.position = centre;
+            var bender = holder.AddComponent<WindBender>();
+            SerializedFields.Set(bender, "radius", property => property.floatValue = radius);
+            SerializedFields.Set(bender, "offset", property => property.vector3Value = Vector3.zero);
+            WindBenders.Write(0f);
+        }
+
+        /** <summary>The rows of the blade's two lowest and of its upper part.</summary> */
+        private (int root, int tip) Rows()
+        {
+            float frameHeight = _stage.Camera.orthographicSize * 2f;
+            int rootRow = Mathf.CeilToInt((Root + _stage.Camera.orthographicSize) / frameHeight * _stage.Size);
+            int tipRows = Mathf.RoundToInt((Root + BladeHeight * 0.8f + _stage.Camera.orthographicSize) / frameHeight * _stage.Size);
+            return (rootRow, tipRows);
+        }
+
         #endregion
 
         [SetUp]
@@ -71,6 +92,7 @@ namespace AnimeShaders.Tests
             _motionBefore = Shader.GetGlobalVector(Ids.AnimeWindMotion);
             Shader.SetGlobalVector(Ids.AnimeWindMotion, Vector4.zero);
             Wind(0f);
+            _benders = new BenderGlobals();
             _stage = new LitStage(Pixels);
             _material = new Material(Shader.Find("Anime/Grass"));
             _made.Add(_material);
@@ -91,6 +113,7 @@ namespace AnimeShaders.Tests
                 if (made != null)
                     Object.DestroyImmediate(made);
             _made.Clear();
+            _benders?.Dispose();
             Shader.SetGlobalVector(Ids.AnimeWind, _windBefore);
             Shader.SetGlobalVector(Ids.AnimeWindMotion, _motionBefore);
         }
@@ -98,9 +121,7 @@ namespace AnimeShaders.Tests
         [Test]
         public void TheWind_MovesTheTip_AndNeverTheRoot()
         {
-            float frameHeight = _stage.Camera.orthographicSize * 2f;
-            int rootRow = Mathf.CeilToInt((Root + _stage.Camera.orthographicSize) / frameHeight * _stage.Size);
-            int tipRows = Mathf.RoundToInt((Root + BladeHeight * 0.8f + _stage.Camera.orthographicSize) / frameHeight * _stage.Size);
+            (int rootRow, int tipRows) = Rows();
             Color[] still = _stage.Render();
             var stillRoot = Coverage(still, rootRow, rootRow + 2);
             var stillTop = Coverage(still, rootRow + 10, tipRows);
@@ -113,6 +134,37 @@ namespace AnimeShaders.Tests
             var blownTop = Coverage(blown, rootRow + 10, tipRows);
             Assert.Greater(blownTop.column - stillTop.column, 2f, $"the wind along +x leans the upper blade right: {stillTop.column:F1} to {blownTop.column:F1}");
             Assert.AreEqual(stillRoot.column, blownRoot.column, 1f, "the root (its lowest two rows, about a centimetre up) stays where it stands");
+        }
+
+        [Test]
+        public void ABenderBeside_PushesTheTipAway_AndNeverTheRoot()
+        {
+            (int rootRow, int tipRows) = Rows();
+            Color[] still = _stage.Render();
+            var stillRoot = Coverage(still, rootRow, rootRow + 2);
+            var stillTop = Coverage(still, rootRow + 10, tipRows);
+            Assert.Greater(stillRoot.count, 0, "the blade's root is drawn");
+            Assert.Greater(stillTop.count, 0, "the blade's upper part is drawn");
+
+            Bender(new Vector3(-0.6f, 0f, 0f), 1f);
+            Color[] parted = _stage.Render();
+            var partedRoot = Coverage(parted, rootRow, rootRow + 2);
+            var partedTop = Coverage(parted, rootRow + 10, tipRows);
+            Assert.Greater(partedTop.column - stillTop.column, 2f, $"a bender on the left pushes the upper blade right: {stillTop.column:F1} to {partedTop.column:F1}");
+            Assert.AreEqual(stillRoot.column, partedRoot.column, 1f, "the root stays where it stands");
+        }
+
+        [Test]
+        public void ABenderHighAbove_MovesNothing()
+        {
+            (int rootRow, int tipRows) = Rows();
+            var still = Coverage(_stage.Render(), rootRow + 10, tipRows);
+            Assert.Greater(still.count, 0, "the blade's upper part is drawn");
+
+            Bender(new Vector3(-0.6f, 5f, 0f), 1f);
+            var under = Coverage(_stage.Render(), rootRow + 10, tipRows);
+            Assert.AreEqual(still.column, under.column, 0.01f, "the same bender 5 m up parts nothing under it");
+            Assert.AreEqual(still.count, under.count);
         }
 
         [Test]

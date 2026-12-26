@@ -103,6 +103,23 @@ namespace AnimeShaders.Tests
         }
 
         [Test]
+        public void MoteTable_MatchesTheMoteShader()
+        {
+            CollectionAssert.AreEquivalent(PackSources.NameTable(typeof(AnimeShaderIds.Motes)), ShaderProperties(Shader.Find(AnimeShaderIds.MoteShader)));
+        }
+
+        [Test]
+        public void SmokeTable_AndShaftTable_MatchTheirShaders()
+        {
+            var smoke = PackSources.NameTable(typeof(AnimeShaderIds.Smoke));
+            smoke.Add(AnimeShaderIds.Sky.NoiseTexName);
+            CollectionAssert.AreEquivalent(smoke, ShaderProperties(Shader.Find(AnimeShaderIds.SmokeShader)));
+            var shaft = PackSources.NameTable(typeof(AnimeShaderIds.LightShaft));
+            shaft.Add(AnimeShaderIds.Sky.NoiseTexName);
+            CollectionAssert.AreEquivalent(shaft, ShaderProperties(Shader.Find(AnimeShaderIds.LightShaftShader)));
+        }
+
+        [Test]
         public void DirectorTable_MatchesTheDirectorBuffer()
         {
             string text = PackSources.IncludeText(Character(), "AnimeDirector.hlsl");

@@ -49,7 +49,35 @@ namespace AnimeShaders
         /** <summary>The grass shader's name.</summary> */
         public const string GrassShader = "Anime/Grass";
 
+        /** <summary>The name of the grass shader's pass that bakes a field's ground map.</summary> */
+        public const string GrassBakePass = "BakeGround";
+
+        /** <summary>The motes shader's name.</summary> */
+        public const string MoteShader = "Anime/Motes";
+
+        /** <summary>The smoke shader's name.</summary> */
+        public const string SmokeShader = "Anime/Smoke";
+
+        /** <summary>The light shaft shader's name.</summary> */
+        public const string LightShaftShader = "Anime/Light Shaft";
+
         #endregion
+
+        /** <summary>The textures a grass field makes and sets on its own material.</summary> */
+        public static class Grass
+        {
+            /** <summary>The name _GrassGround: the baked ground map, a texel a tuft.</summary> */
+            public const string GroundName = "_GrassGround";
+
+            /** <summary>The property id of _GrassGround.</summary> */
+            public static readonly int Ground = Shader.PropertyToID(GroundName);
+
+            /** <summary>The name _GrassRoots: each tuft's root, what the bake reads.</summary> */
+            public const string RootsName = "_GrassRoots";
+
+            /** <summary>The property id of _GrassRoots.</summary> */
+            public static readonly int Roots = Shader.PropertyToID(RootsName);
+        }
 
         /** <summary>The head frame's per-renderer values (set through <see cref="AnimeBlocks" /> by <see cref="AnimeHeadFrame" />): world space.</summary> */
         public static class Head
@@ -983,6 +1011,12 @@ namespace AnimeShaders
             /** <summary>The property id of _OutlineBaseTint.</summary> */
             public static readonly int OutlineBaseTint = Shader.PropertyToID(OutlineBaseTintName);
 
+            /** <summary>The name _GrassBaked.</summary> */
+            public const string GrassBakedName = "_GrassBaked";
+
+            /** <summary>The property id of _GrassBaked.</summary> */
+            public static readonly int GrassBaked = Shader.PropertyToID(GrassBakedName);
+
             /** <summary>The name _GrassTipLight.</summary> */
             public const string GrassTipLightName = "_GrassTipLight";
 
@@ -1452,6 +1486,340 @@ namespace AnimeShaders
 
             /** <summary>The property id of _AnimeWindMotion.</summary> */
             public static readonly int AnimeWindMotion = Shader.PropertyToID(AnimeWindMotionName);
+
+            #endregion
+        }
+
+        /** <summary><c>Anime/Smoke</c>'s material properties, the shape and rise written per renderer by <see cref="SmokeSource" />; its noise is <see cref="Sky.NoiseTexName" />.</summary> */
+        public static class Smoke
+        {
+            #region Properties
+
+            /** <summary>The name _SmokeColor.</summary> */
+            public const string SmokeColorName = "_SmokeColor";
+
+            /** <summary>The property id of _SmokeColor.</summary> */
+            public static readonly int SmokeColor = Shader.PropertyToID(SmokeColorName);
+
+            /** <summary>The name _SmokeShade.</summary> */
+            public const string SmokeShadeName = "_SmokeShade";
+
+            /** <summary>The property id of _SmokeShade.</summary> */
+            public static readonly int SmokeShade = Shader.PropertyToID(SmokeShadeName);
+
+            /** <summary>The name _SmokeToneCut.</summary> */
+            public const string SmokeToneCutName = "_SmokeToneCut";
+
+            /** <summary>The property id of _SmokeToneCut.</summary> */
+            public static readonly int SmokeToneCut = Shader.PropertyToID(SmokeToneCutName);
+
+            /** <summary>The name _SmokeSoftness.</summary> */
+            public const string SmokeSoftnessName = "_SmokeSoftness";
+
+            /** <summary>The property id of _SmokeSoftness.</summary> */
+            public static readonly int SmokeSoftness = Shader.PropertyToID(SmokeSoftnessName);
+
+            /** <summary>The name _SmokeBreakUp.</summary> */
+            public const string SmokeBreakUpName = "_SmokeBreakUp";
+
+            /** <summary>The property id of _SmokeBreakUp.</summary> */
+            public static readonly int SmokeBreakUp = Shader.PropertyToID(SmokeBreakUpName);
+
+            /** <summary>The name _SmokeThinFrom.</summary> */
+            public const string SmokeThinFromName = "_SmokeThinFrom";
+
+            /** <summary>The property id of _SmokeThinFrom.</summary> */
+            public static readonly int SmokeThinFrom = Shader.PropertyToID(SmokeThinFromName);
+
+            /** <summary>The name _SmokeNoiseSize.</summary> */
+            public const string SmokeNoiseSizeName = "_SmokeNoiseSize";
+
+            /** <summary>The property id of _SmokeNoiseSize.</summary> */
+            public static readonly int SmokeNoiseSize = Shader.PropertyToID(SmokeNoiseSizeName);
+
+            /** <summary>The name _SmokeLean.</summary> */
+            public const string SmokeLeanName = "_SmokeLean";
+
+            /** <summary>The property id of _SmokeLean.</summary> */
+            public static readonly int SmokeLean = Shader.PropertyToID(SmokeLeanName);
+
+            /** <summary>The name _SmokeCurl.</summary> */
+            public const string SmokeCurlName = "_SmokeCurl";
+
+            /** <summary>The property id of _SmokeCurl.</summary> */
+            public static readonly int SmokeCurl = Shader.PropertyToID(SmokeCurlName);
+
+            /** <summary>The name _SmokeSpread.</summary> */
+            public const string SmokeSpreadName = "_SmokeSpread";
+
+            /** <summary>The property id of _SmokeSpread.</summary> */
+            public static readonly int SmokeSpread = Shader.PropertyToID(SmokeSpreadName);
+
+            /** <summary>The name _SmokeDepthFade.</summary> */
+            public const string SmokeDepthFadeName = "_SmokeDepthFade";
+
+            /** <summary>The property id of _SmokeDepthFade.</summary> */
+            public static readonly int SmokeDepthFade = Shader.PropertyToID(SmokeDepthFadeName);
+
+            /** <summary>The name _SmokeNearFade.</summary> */
+            public const string SmokeNearFadeName = "_SmokeNearFade";
+
+            /** <summary>The property id of _SmokeNearFade.</summary> */
+            public static readonly int SmokeNearFade = Shader.PropertyToID(SmokeNearFadeName);
+
+            /** <summary>The name _SmokeShape.</summary> */
+            public const string SmokeShapeName = "_SmokeShape";
+
+            /** <summary>The property id of _SmokeShape.</summary> */
+            public static readonly int SmokeShape = Shader.PropertyToID(SmokeShapeName);
+
+            /** <summary>The name _SmokeRise.</summary> */
+            public const string SmokeRiseName = "_SmokeRise";
+
+            /** <summary>The property id of _SmokeRise.</summary> */
+            public static readonly int SmokeRise = Shader.PropertyToID(SmokeRiseName);
+
+            #endregion
+        }
+
+        /** <summary><c>Anime/Light Shaft</c>'s material properties, the shape and drift written per renderer by <see cref="AnimeShaders.LightShaft" />; its noise is <see cref="Sky.NoiseTexName" />.</summary> */
+        public static class LightShaft
+        {
+            #region Properties
+
+            /** <summary>The name _ShaftColor.</summary> */
+            public const string ShaftColorName = "_ShaftColor";
+
+            /** <summary>The property id of _ShaftColor.</summary> */
+            public static readonly int ShaftColor = Shader.PropertyToID(ShaftColorName);
+
+            /** <summary>The name _ShaftVeil.</summary> */
+            public const string ShaftVeilName = "_ShaftVeil";
+
+            /** <summary>The property id of _ShaftVeil.</summary> */
+            public static readonly int ShaftVeil = Shader.PropertyToID(ShaftVeilName);
+
+            /** <summary>The name _ShaftSpread.</summary> */
+            public const string ShaftSpreadName = "_ShaftSpread";
+
+            /** <summary>The property id of _ShaftSpread.</summary> */
+            public static readonly int ShaftSpread = Shader.PropertyToID(ShaftSpreadName);
+
+            /** <summary>The name _ShaftStreaks.</summary> */
+            public const string ShaftStreaksName = "_ShaftStreaks";
+
+            /** <summary>The property id of _ShaftStreaks.</summary> */
+            public static readonly int ShaftStreaks = Shader.PropertyToID(ShaftStreaksName);
+
+            /** <summary>The name _ShaftStreakStrength.</summary> */
+            public const string ShaftStreakStrengthName = "_ShaftStreakStrength";
+
+            /** <summary>The property id of _ShaftStreakStrength.</summary> */
+            public static readonly int ShaftStreakStrength = Shader.PropertyToID(ShaftStreakStrengthName);
+
+            /** <summary>The name _ShaftTopFade.</summary> */
+            public const string ShaftTopFadeName = "_ShaftTopFade";
+
+            /** <summary>The property id of _ShaftTopFade.</summary> */
+            public static readonly int ShaftTopFade = Shader.PropertyToID(ShaftTopFadeName);
+
+            /** <summary>The name _ShaftEndFade.</summary> */
+            public const string ShaftEndFadeName = "_ShaftEndFade";
+
+            /** <summary>The property id of _ShaftEndFade.</summary> */
+            public static readonly int ShaftEndFade = Shader.PropertyToID(ShaftEndFadeName);
+
+            /** <summary>The name _ShaftEdgeOnFade.</summary> */
+            public const string ShaftEdgeOnFadeName = "_ShaftEdgeOnFade";
+
+            /** <summary>The property id of _ShaftEdgeOnFade.</summary> */
+            public static readonly int ShaftEdgeOnFade = Shader.PropertyToID(ShaftEdgeOnFadeName);
+
+            /** <summary>The name _ShaftDepthFade.</summary> */
+            public const string ShaftDepthFadeName = "_ShaftDepthFade";
+
+            /** <summary>The property id of _ShaftDepthFade.</summary> */
+            public static readonly int ShaftDepthFade = Shader.PropertyToID(ShaftDepthFadeName);
+
+            /** <summary>The name _ShaftNearFade.</summary> */
+            public const string ShaftNearFadeName = "_ShaftNearFade";
+
+            /** <summary>The property id of _ShaftNearFade.</summary> */
+            public static readonly int ShaftNearFade = Shader.PropertyToID(ShaftNearFadeName);
+
+            /** <summary>The name _ShaftSunHeight.</summary> */
+            public const string ShaftSunHeightName = "_ShaftSunHeight";
+
+            /** <summary>The property id of _ShaftSunHeight.</summary> */
+            public static readonly int ShaftSunHeight = Shader.PropertyToID(ShaftSunHeightName);
+
+            /** <summary>The name _ShaftSunBright.</summary> */
+            public const string ShaftSunBrightName = "_ShaftSunBright";
+
+            /** <summary>The property id of _ShaftSunBright.</summary> */
+            public static readonly int ShaftSunBright = Shader.PropertyToID(ShaftSunBrightName);
+
+            /** <summary>The name _ShaftShape.</summary> */
+            public const string ShaftShapeName = "_ShaftShape";
+
+            /** <summary>The property id of _ShaftShape.</summary> */
+            public static readonly int ShaftShape = Shader.PropertyToID(ShaftShapeName);
+
+            /** <summary>The name _ShaftDrift.</summary> */
+            public const string ShaftDriftName = "_ShaftDrift";
+
+            /** <summary>The property id of _ShaftDrift.</summary> */
+            public static readonly int ShaftDrift = Shader.PropertyToID(ShaftDriftName);
+
+            #endregion
+        }
+
+        /** <summary>The ambience's globals, published by <see cref="AmbienceDirector" /> and read by the ambience's shaders. All zero when never set: nothing changes.</summary> */
+        public static class Ambience
+        {
+            #region Properties
+
+            /** <summary>The name _AnimeAmbience: x is one minus the share of lit motes, y of glowing ones, z one minus the strength of smoke, w of light shafts.</summary> */
+            public const string AnimeAmbienceName = "_AnimeAmbience";
+
+            /** <summary>The property id of _AnimeAmbience.</summary> */
+            public static readonly int AnimeAmbience = Shader.PropertyToID(AnimeAmbienceName);
+
+            /** <summary>The name _AnimeAmbienceGlow: the glowing motes' colour, its alpha how much of it replaces the material's.</summary> */
+            public const string AnimeAmbienceGlowName = "_AnimeAmbienceGlow";
+
+            /** <summary>The property id of _AnimeAmbienceGlow.</summary> */
+            public static readonly int AnimeAmbienceGlow = Shader.PropertyToID(AnimeAmbienceGlowName);
+
+            #endregion
+        }
+
+        /** <summary><c>Anime/Motes</c>' material properties, some written per renderer by <see cref="AmbienceDirector" /> and <see cref="MoteBox" />.</summary> */
+        public static class Motes
+        {
+            #region Properties
+
+            /** <summary>The name _MoteColor.</summary> */
+            public const string MoteColorName = "_MoteColor";
+
+            /** <summary>The property id of _MoteColor.</summary> */
+            public static readonly int MoteColor = Shader.PropertyToID(MoteColorName);
+
+            /** <summary>The name _MoteGlow.</summary> */
+            public const string MoteGlowName = "_MoteGlow";
+
+            /** <summary>The property id of _MoteGlow.</summary> */
+            public static readonly int MoteGlow = Shader.PropertyToID(MoteGlowName);
+
+            /** <summary>The name _MoteSoftness.</summary> */
+            public const string MoteSoftnessName = "_MoteSoftness";
+
+            /** <summary>The property id of _MoteSoftness.</summary> */
+            public static readonly int MoteSoftness = Shader.PropertyToID(MoteSoftnessName);
+
+            /** <summary>The name _MoteShare.</summary> */
+            public const string MoteShareName = "_MoteShare";
+
+            /** <summary>The property id of _MoteShare.</summary> */
+            public static readonly int MoteShare = Shader.PropertyToID(MoteShareName);
+
+            /** <summary>The name _MoteLowTierShare.</summary> */
+            public const string MoteLowTierShareName = "_MoteLowTierShare";
+
+            /** <summary>The property id of _MoteLowTierShare.</summary> */
+            public static readonly int MoteLowTierShare = Shader.PropertyToID(MoteLowTierShareName);
+
+            /** <summary>The name _MoteSize.</summary> */
+            public const string MoteSizeName = "_MoteSize";
+
+            /** <summary>The property id of _MoteSize.</summary> */
+            public static readonly int MoteSize = Shader.PropertyToID(MoteSizeName);
+
+            /** <summary>The name _MoteLeastSize.</summary> */
+            public const string MoteLeastSizeName = "_MoteLeastSize";
+
+            /** <summary>The property id of _MoteLeastSize.</summary> */
+            public static readonly int MoteLeastSize = Shader.PropertyToID(MoteLeastSizeName);
+
+            /** <summary>The name _MoteFollowCamera.</summary> */
+            public const string MoteFollowCameraName = "_MoteFollowCamera";
+
+            /** <summary>The property id of _MoteFollowCamera.</summary> */
+            public static readonly int MoteFollowCamera = Shader.PropertyToID(MoteFollowCameraName);
+
+            /** <summary>The name _MoteBox.</summary> */
+            public const string MoteBoxName = "_MoteBox";
+
+            /** <summary>The property id of _MoteBox.</summary> */
+            public static readonly int MoteBox = Shader.PropertyToID(MoteBoxName);
+
+            /** <summary>The name _MoteBoxFade.</summary> */
+            public const string MoteBoxFadeName = "_MoteBoxFade";
+
+            /** <summary>The property id of _MoteBoxFade.</summary> */
+            public static readonly int MoteBoxFade = Shader.PropertyToID(MoteBoxFadeName);
+
+            /** <summary>The name _MoteNearFade.</summary> */
+            public const string MoteNearFadeName = "_MoteNearFade";
+
+            /** <summary>The property id of _MoteNearFade.</summary> */
+            public static readonly int MoteNearFade = Shader.PropertyToID(MoteNearFadeName);
+
+            /** <summary>The name _MoteDepthFade.</summary> */
+            public const string MoteDepthFadeName = "_MoteDepthFade";
+
+            /** <summary>The property id of _MoteDepthFade.</summary> */
+            public static readonly int MoteDepthFade = Shader.PropertyToID(MoteDepthFadeName);
+
+            /** <summary>The name _MoteWander.</summary> */
+            public const string MoteWanderName = "_MoteWander";
+
+            /** <summary>The property id of _MoteWander.</summary> */
+            public static readonly int MoteWander = Shader.PropertyToID(MoteWanderName);
+
+            /** <summary>The name _MotePush.</summary> */
+            public const string MotePushName = "_MotePush";
+
+            /** <summary>The property id of _MotePush.</summary> */
+            public static readonly int MotePush = Shader.PropertyToID(MotePushName);
+
+            /** <summary>The name _MoteWanderRate.</summary> */
+            public const string MoteWanderRateName = "_MoteWanderRate";
+
+            /** <summary>The property id of _MoteWanderRate.</summary> */
+            public static readonly int MoteWanderRate = Shader.PropertyToID(MoteWanderRateName);
+
+            /** <summary>The name _MoteDrift.</summary> */
+            public const string MoteDriftName = "_MoteDrift";
+
+            /** <summary>The property id of _MoteDrift.</summary> */
+            public static readonly int MoteDrift = Shader.PropertyToID(MoteDriftName);
+
+            #endregion
+        }
+
+        /** <summary>The grass benders' globals, published by <see cref="AnimeShaders.WindBenders" /> and read through <c>AnimeWindBenders.hlsl</c>. All zero when never set: nothing parts.</summary> */
+        public static class WindBenders
+        {
+            #region Properties
+
+            /** <summary>The name _AnimeBenders.</summary> */
+            public const string AnimeBendersName = "_AnimeBenders";
+
+            /** <summary>The property id of _AnimeBenders.</summary> */
+            public static readonly int AnimeBenders = Shader.PropertyToID(AnimeBendersName);
+
+            /** <summary>The name _AnimeBenderStrengths.</summary> */
+            public const string AnimeBenderStrengthsName = "_AnimeBenderStrengths";
+
+            /** <summary>The property id of _AnimeBenderStrengths.</summary> */
+            public static readonly int AnimeBenderStrengths = Shader.PropertyToID(AnimeBenderStrengthsName);
+
+            /** <summary>The name _AnimeBenderUse.</summary> */
+            public const string AnimeBenderUseName = "_AnimeBenderUse";
+
+            /** <summary>The property id of _AnimeBenderUse.</summary> */
+            public static readonly int AnimeBenderUse = Shader.PropertyToID(AnimeBenderUseName);
 
             #endregion
         }

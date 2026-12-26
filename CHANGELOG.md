@@ -4,15 +4,35 @@
 
 - The wind: `WorldWind` (the one writer of `_AnimeWind` and `_AnimeWindMotion`), `WindSettings`, `WindMath`, gust holds
   (`WindGust`) and `Shaders/Includes/Wind/AnimeWind.hlsl`. It blows the current sky preset's cloud wind's way on
-  unscaled time. No shader reads it yet. `SkyPresetApplier.Current`. Tests: `WindTests`, with a probe entry shader
+  unscaled time. `SkyPresetApplier.Current`. Tests: `WindTests`, with a probe entry shader
   compiling the include for every graphics API.
 - Grass: `Anime/Grass` (ForwardLit and DepthOnly, lit per vertex, the ground's colour at each blade's root, bending in
   the wind, thinning with distance; `Includes/Foliage/AnimeGrass.hlsl`), `GrassSettings`, `GrassMeshBuilder` (seeded
-  blade tufts, one 28-byte-a-vertex mesh per chunk), `GrassField` (builds its chunks when switched on, no work each
-  frame), `GrassClearing` and `GrassMaterial`. The ground's field colour moved to `Includes/World/AnimeFieldColour.hlsl`,
+  blade tufts ordered by their own random, one 32-byte-a-vertex mesh per chunk), `GrassField` (builds its chunks when
+  switched on; bakes the ground's colour and growth once, a texel a tuft, by the `BakeGround` pass and `GrassGroundMap`;
+  before each camera draws only the tufts that can stand at a chunk's distance and tier, `GrassStanding`; builds again
+  as its ground material is edited), `GrassClearing` and `GrassMaterial`. The ground's field colour moved to `Includes/World/AnimeFieldColour.hlsl`,
   shared with the grass (`AnimeFieldAtRoot`); the ground renders as before. The tier drop `ThinScatter`.
   `AnimeCloudShadowLod` for vertex shaders, and `AnimeLitTone` / `AnimeShadeTone`; no shader that had them renders
-  differently. Tests: `GrassMeshTests`, `GrassFieldTests`, `GrassRenderTests`.
+  differently. Tests: `GrassMeshTests`, `GrassFieldTests`, `GrassStandingTests`, `GrassRenderTests`.
+- Grass parts round bodies: `WindBender`, `WindBenders` (12 body slots, 4 timed push slots, published by `WorldWind`),
+  `Includes/Wind/AnimeWindBenders.hlsl`, read by `Anime/Grass`. Tests: `WindBenderTests`, two cases in `GrassRenderTests`.
+- Motes: `Anime/Motes` (`Includes/Ambience/AnimeMotes.hlsl`; drifting lit dust or glowing points in a box round the camera
+  or at an object, no texture, no keyword for an option), `MoteMeshBuilder` and `MoteRow`. Uses the
+  `ThinScatter` tier drop. Tests: `MoteTests`; `PropertyNameTests` holds the name table.
+- Ambience: `AmbienceProfile`, `AmbienceDirector` (builds the mote layers; the one writer of `_AnimeAmbience` and
+  `_AnimeAmbienceGlow`; scales gusts), `AmbienceArea`, `AmbienceHold`, per-sky rows; `AreaBox` taken out of `LightArea`,
+  unchanged in behaviour. Tests: `AmbienceAreaTests`.
+- Smoke: `Anime/Smoke`, `SmokeSource`, `RibbonMeshBuilder` (a two-tone ribbon that rises, leans in the wind, breaks up and
+  thins). Tests: `SmokeTests`.
+- Light shafts: `Anime/Light Shaft`, `LightShaft` (follows the sun; fades with a low or dim sun, edge on, near and into
+  surfaces). Tests: `LightShaftTests`.
+- `MoteBox` (a fixed box of motes, optionally in a shaft's middle). `AmbienceEmitter` is the base of
+  `MoteBox`, `SmokeSource` and `LightShaft`; the include `AnimeAmbienceCommon.hlsl` holds what their shaders share.
+- `AmbienceRenderers` lists every renderer the ambience makes. A second `WorldWind` or `AmbienceDirector` that goes hands
+  back to the one before it.
+- A hush quietens smoke and light shafts (`_AnimeAmbience` z and w; never to nothing). Timed `WindBenders.Push`es puff
+  nearby motes away (`_MotePush`); the published push strength's y is its age.
 
 ## 0.8.0 (2026-12-24)
 

@@ -13,7 +13,6 @@ namespace AnimeShaders.Tests
     {
         #region Private Fields
 
-        private const string SkyInclude = "AnimeSky.hlsl";
 
         private static readonly string[] ExpectedLightModes =
             { "UniversalForward", "SRPDefaultUnlit", "AnimeRim", "ShadowCaster", "DepthOnly", "DepthNormals" };
@@ -78,11 +77,13 @@ namespace AnimeShaders.Tests
         }
 
         [Test]
-        public void OnlyThePropertiesInclude_DeclaresUnityPerMaterial_TheSkyApart()
+        public void OfWhatThePassesReach_OnlyThePropertiesInclude_DeclaresUnityPerMaterial()
         {
             Shader shader = Character();
+            HashSet<string> reached = PackSources.PassIncludes(PackSources.ShaderText(shader))
+                .SelectMany(include => PackSources.Reached(shader, include)).ToHashSet();
             var declaring = PackSources.AllIncludes(shader)
-                .Where(path => Path.GetFileName(path) != SkyInclude)
+                .Where(path => reached.Contains(Path.GetFileName(path)))
                 .Where(path => File.ReadAllText(path).Contains("CBUFFER_START(UnityPerMaterial)"))
                 .Select(Path.GetFileName).ToList();
             CollectionAssert.AreEqual(new[] { "AnimeProperties.hlsl" }, declaring);

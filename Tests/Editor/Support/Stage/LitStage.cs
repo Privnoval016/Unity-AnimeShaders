@@ -99,6 +99,9 @@ namespace AnimeShaders.Tests
             return renderer;
         }
 
+        /** <summary>Takes <paramref name="made" /> into the stage (what it then makes in its own scene is drawn here); the stage destroys it.</summary> */
+        public void Adopt(GameObject made) => Place(made);
+
         /**
          * <summary>Renders and reads back the frame, bottom row first (index y * Size + x). Shaders compile before
          * drawing: with the Editor's asynchronous compilation a variant's first draw is skipped.</summary>

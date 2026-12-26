@@ -7,7 +7,8 @@ namespace AnimeShaders
     /**
      * <summary>A scene's wind, and the one writer of the wind's globals: it blows the current sky preset's cloud wind's
      * way (its settings' own with no sky), moving on unscaled time, so a freeze or a slow leaves it drifting. Only the
-     * one enabled last writes, and switched off it clears the globals.</summary>
+     * one enabled last writes; as it goes it clears the globals and the one before it writes again. It publishes the grass's benders
+     * (<see cref="WindBenders" />) with the wind, once a step.</summary>
      */
     [ExecuteAlways]
     [DisallowMultipleComponent]
@@ -22,6 +23,8 @@ namespace AnimeShaders
 
         #region Private Fields
 
+        private static readonly EnabledStack<WorldWind> _enabled = new();
+
         private readonly List<WindGust> _gusts = new();
 
         private double _travelX;
@@ -33,7 +36,7 @@ namespace AnimeShaders
         #region Properties
 
         /** <summary>The wind that writes, or null.</summary> */
-        internal static WorldWind Current { get; private set; }
+        internal static WorldWind Current => _enabled.Current;
 
         #endregion
 
@@ -41,7 +44,9 @@ namespace AnimeShaders
 
         private void OnEnable()
         {
-            Current = this;
+            if (Current == null)
+                WindBenders.DropPushes();
+            _enabled.Add(this);
             Publish(Direction());
         }
 
@@ -52,11 +57,11 @@ namespace AnimeShaders
 
         private void OnDisable()
         {
-            if (Current != this)
+            if (!_enabled.Remove(this))
                 return;
-            Current = null;
             Shader.SetGlobalVector(Ids.AnimeWind, Vector4.zero);
             Shader.SetGlobalVector(Ids.AnimeWindMotion, Vector4.zero);
+            WindBenders.Unpublish();
         }
 
         #endregion
@@ -99,6 +104,7 @@ namespace AnimeShaders
                 _sways += (double)settings.SwayRate * seconds;
             }
             Publish(direction);
+            WindBenders.Write(seconds);
         }
 
         private Vector2 Direction()

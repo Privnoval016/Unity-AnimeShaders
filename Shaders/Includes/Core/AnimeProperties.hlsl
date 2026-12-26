@@ -200,6 +200,7 @@ CBUFFER_START(UnityPerMaterial)
     half _GrassFarWidth;
     half _GrassFarHeight;
     float _GrassNearDistance;
+    half _GrassBaked;
 #endif
 #if defined(ANIME_GROUP_FACE)
     half _FaceMapStrength;

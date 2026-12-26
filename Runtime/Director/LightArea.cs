@@ -30,9 +30,6 @@ namespace AnimeShaders
 
         #region Private Fields
 
-        /** <summary>The smallest scale an axis is taken to have, so a flattened box never divides by zero.</summary> */
-        private const float MinScale = 1e-4f;
-
         private LightToken _token;
 
         #endregion
@@ -50,13 +47,7 @@ namespace AnimeShaders
         {
             if (!Application.isPlaying)
                 return;
-            Transform target = tracked;
-            if (target == null)
-            {
-                Camera main = Camera.main;
-                target = main != null ? main.transform : null;
-            }
-            Step(target != null ? target.position : (Vector3?)null);
+            Step(AreaBox.PositionOf(tracked));
         }
 
         private void OnDisable()
@@ -67,9 +58,7 @@ namespace AnimeShaders
 
         private void OnDrawGizmosSelected()
         {
-            Gizmos.matrix = transform.localToWorldMatrix;
-            Gizmos.color = new Color(1f, 0.85f, 0.4f);
-            Gizmos.DrawWireCube(Vector3.zero, size);
+            AreaBox.DrawGizmo(transform, size, new Color(1f, 0.85f, 0.4f));
         }
 
         #endregion
@@ -79,7 +68,7 @@ namespace AnimeShaders
         /** <summary>Pushes or removes its light for what it tracks being at <paramref name="position" /> (none: removes).</summary> */
         public void Step(Vector3? position)
         {
-            bool inside = position != null && Contains(position.Value, Lit ? edgeMargin : 0f);
+            bool inside = position != null && AreaBox.Contains(transform, size, position.Value, Lit ? edgeMargin : 0f);
             if (inside && !Lit && lightSet != null)
                 _token = AnimeLightDirector.Push(lightSet, LightLevel.Area);
             else if (!inside && _token != null)
@@ -87,19 +76,6 @@ namespace AnimeShaders
                 _token.Dispose();
                 _token = null;
             }
-        }
-
-        #endregion
-
-        #region Helpers
-
-        private bool Contains(Vector3 position, float margin)
-        {
-            Vector3 local = transform.InverseTransformPoint(position);
-            Vector3 scale = transform.lossyScale;
-            Vector3 half = size * 0.5f + new Vector3(margin / Mathf.Max(Mathf.Abs(scale.x), MinScale), margin / Mathf.Max(Mathf.Abs(scale.y), MinScale),
-                margin / Mathf.Max(Mathf.Abs(scale.z), MinScale));
-            return Mathf.Abs(local.x) <= half.x && Mathf.Abs(local.y) <= half.y && Mathf.Abs(local.z) <= half.z;
         }
 
         #endregion

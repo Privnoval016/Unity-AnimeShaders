@@ -5,6 +5,7 @@ Shader "Anime/Grass"
     // grass material (CopyMatchingPropertiesFromMaterial); the hidden settings below are the ground's. The pack's two
     // tones, cast and cloud shadows and fog; bends in the wind (WorldWind); grows nowhere in the ground's circle or on
     // bare earth; thins with distance. Casts no shadow. Two-sided. Groups: ground, grass.
+    // A GrassField bakes the ground's answer at each tuft once (the BakeGround pass, never drawn by a camera).
     Properties
     {
         [AnimeSection(Blades)]
@@ -24,6 +25,7 @@ Shader "Anime/Grass"
         _GrassFarWidth("Far Width", Range(1, 4)) = 2
         _GrassFarHeight("Far Height", Range(0, 1)) = 0.6
         _GrassNearDistance("Near Camera Shrink (m)", Range(0, 5)) = 1
+        [HideInInspector] _GrassBaked("Ground Baked", Float) = 0
 
         [HideInInspector] _BaseColor("Base Color", Color) = (1, 1, 1, 1)
         [HideInInspector] _ShadowTint("Shadow Tint", Color) = (0.7, 0.72, 0.82, 1)
@@ -100,7 +102,7 @@ Shader "Anime/Grass"
             Cull Off
 
             HLSLPROGRAM
-            #pragma target 3.0
+            #pragma target 3.5
             #pragma vertex AnimeGrassVertex
             #pragma fragment AnimeGrassFragment
 
@@ -182,7 +184,7 @@ Shader "Anime/Grass"
             Cull Off
 
             HLSLPROGRAM
-            #pragma target 3.0
+            #pragma target 3.5
             #pragma vertex AnimeGrassDepthVertex
             #pragma fragment AnimeGrassDepthFragment
 
@@ -221,7 +223,7 @@ Shader "Anime/Grass"
             Cull Off
 
             HLSLPROGRAM
-            #pragma target 3.0
+            #pragma target 3.5
             #pragma vertex AnimeGrassDepthNormalsVertex
             #pragma fragment AnimeGrassDepthNormalsFragment
 
@@ -261,6 +263,43 @@ Shader "Anime/Grass"
             #if defined(_WRITE_RENDERING_LAYERS)
                 outRenderingLayers = EncodeMeshRenderingLayer();
             #endif
+            }
+            ENDHLSL
+        }
+
+        // Not a drawing pass: GrassField runs it over its ground map, a texel a tuft, when it builds. No camera draws its
+        // light mode. It runs the ground's own AnimeFieldAtRoot with this material's copy of the ground's values.
+        Pass
+        {
+            Name "BakeGround"
+            Tags { "LightMode" = "AnimeGrassBake" }
+
+            ZWrite Off
+            ZTest Always
+            Cull Off
+            Blend Off
+
+            HLSLPROGRAM
+            #pragma target 3.5
+            #pragma vertex AnimeGrassBakeVertex
+            #pragma fragment AnimeGrassBakeFragment
+
+            #include "../Includes/Foliage/AnimeGrass.hlsl"
+
+            // A texel a tuft, as the map's: the root's world x and z.
+            TEXTURE2D_FLOAT(_GrassRoots);
+
+            float4 AnimeGrassBakeVertex(uint vertex : SV_VertexID) : SV_POSITION
+            {
+                return GetFullScreenTriangleVertexPosition(vertex);
+            }
+
+            // The pixel's own coordinates name the texel on every API, so no flip can cross two tufts.
+            float4 AnimeGrassBakeFragment(float4 positionCS : SV_POSITION) : SV_Target
+            {
+                float2 root = LOAD_TEXTURE2D_LOD(_GrassRoots, int2(positionCS.xy), 0).xy;
+                AnimeFieldRoot field = AnimeFieldAtRoot(float3(root.x, 0.0, root.y));
+                return float4(field.colour, field.grows);
             }
             ENDHLSL
         }

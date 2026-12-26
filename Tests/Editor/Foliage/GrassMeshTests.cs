@@ -221,10 +221,10 @@ namespace AnimeShaders.Tests
         }
 
         [Test]
-        public void AVertex_TakesTwentyEightBytes_WithNoNormal()
+        public void AVertex_TakesThirtyTwoBytes_WithNoNormal()
         {
             Mesh mesh = Build();
-            Assert.AreEqual(GrassMeshBuilder.VertexBytes, mesh.GetVertexBufferStride(0), "position and two half-float uvs");
+            Assert.AreEqual(GrassMeshBuilder.VertexBytes, mesh.GetVertexBufferStride(0), "position, two four-part half-float uvs and the two-part one");
             Assert.IsFalse(mesh.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.Normal), "the shader takes up; no normal is stored");
         }
 
@@ -246,6 +246,37 @@ namespace AnimeShaders.Tests
             Assert.Greater(roots.Count, 500);
             Assert.Less(Mathf.Abs(Correlation(roots.ConvertAll(root => root.x))), 0.15f, "x follows the order");
             Assert.Less(Mathf.Abs(Correlation(roots.ConvertAll(root => root.z))), 0.15f, "z follows the order");
+        }
+
+        [Test]
+        public void Tufts_AreOrderedByTheirDraw_AndCarryTheirSlot()
+        {
+            const int First = GrassMeshBuilder.SlotColumns - 3;
+            var tufts = new GrassTufts();
+            Mesh mesh = GrassMeshBuilder.Build(new GrassBuild(_settings, default, Corner, Size, firstSlot: First), tufts);
+            _made.Add(mesh);
+            var slots = new List<Vector2>();
+            mesh.GetUVs(2, slots);
+            List<Vector4> blade = Uvs(mesh, 0);
+            int[] triangles = mesh.triangles;
+            Assert.Greater(tufts.Draws.Count, 500);
+            Assert.AreEqual(triangles.Length, tufts.IndexEnds[^1]);
+
+            int start = 0;
+            float before = 0f;
+            for (int tuft = 0; tuft < tufts.Draws.Count; tuft++)
+            {
+                Assert.GreaterOrEqual(tufts.Draws[tuft], before, "a leading run of tufts is the lowest draws");
+                before = tufts.Draws[tuft];
+                int slot = First + tuft;
+                var texel = new Vector2(slot % GrassMeshBuilder.SlotColumns, slot / GrassMeshBuilder.SlotColumns);
+                for (int i = start; i < tufts.IndexEnds[tuft]; i++)
+                {
+                    Assert.AreEqual(tufts.Draws[tuft], blade[triangles[i]].z, "the tuft's indices reach only its own vertices");
+                    Assert.AreEqual(texel, slots[triangles[i]]);
+                }
+                start = tufts.IndexEnds[tuft];
+            }
         }
 
         [Test]

@@ -103,6 +103,21 @@ _InsideSaturation: The inside's saturation: below 1 duller, above 1 richer.
 _InsideTint: The inside's tint.
 _InsideTone: Gives the inside of two-sided cloth its own darker tone.
 _LightInfluence: How much the main light's colour tints the lit tone: 0 keeps the base colour, 1 takes the light's colour fully.
+_MoteBox: The box the motes fill and repeat in, in metres across x, y and z; the fourth number is how far ahead of the camera its middle stands. A mote layer (the Ambience Director, a Mote Box) writes it.
+_MoteBoxFade: How deep from each face of the box, as a share of half its size, motes fade out.
+_MoteColor: The motes' colour, and by its alpha how strong they are. Lit motes take it under the world's light.
+_MoteDepthFade: How far in front of a surface, in metres, a mote starts to fade into it (0: a hard edge, and no depth read). Needs the pipeline's depth texture.
+_MoteFollowCamera: On, the box goes with the camera; off, it stands at the object's position.
+_MoteGlow: Keeps the colour as it is instead of lighting it: a faint glowing point.
+_MoteLeastSize: The smallest a mote is drawn, in thousandths of the screen's height, so it never shimmers; a widened mote fades to match.
+_MoteLowTierShare: The share of motes drawn on a quality level that thins scattered things. A mote layer (the Ambience Director, a Mote Box) writes it.
+_MoteNearFade: Nearer the camera than this, in metres, a mote is gone; it is whole at twice this. A mote layer (the Ambience Director, a Mote Box) writes it.
+_MotePush: How far a timed push of the wind benders (a heavy blow) shifts a mote near its centre, in metres at most. 0: motes ignore pushes.
+_MoteShare: The share of the motes drawn, spread evenly over the box.
+_MoteSize: The smallest and largest mote's width in metres. A mote layer (the Ambience Director, a Mote Box) writes it.
+_MoteSoftness: How soft a mote's edge is: 0 a dot with a soft rim, 1 a faint haze with a small core.
+_MoteWander: How far a mote wanders to and fro, in metres. A mote layer (the Ambience Director, a Mote Box) writes it.
+_MoteWanderRate: How many times a mote wanders for each of the wind's sways.
 _NormalMapOn: Uses a normal map to bend the light on the surface's detail.
 _OutlineBakedNormals: Draws the line from smoothed normals baked into the mesh (on import, by label), so hard edges don't split it.
 _OutlineBaseTint: How much the base map tints the line.
@@ -156,4 +171,28 @@ _RingWidth: The ring's width: half the band's height on the head.
 _ShadowSoftness: How wide the step between the two tones is: 0 a hard edge, higher a soft blend.
 _ShadowThreshold: Where light turns to shadow, from facing away (0) to facing the light (1). The ramp above marks it.
 _ShadowTint: The shadow tone: the base colour times this where the surface faces away from the light.
+_ShaftColor: The shaft's light: a tint on the sun's colour, and by its alpha how strong. Keep it faint.
+_ShaftDepthFade: How far in front of a surface, in metres, the shaft starts to fade into it (0: a hard edge, and no depth read). Needs the pipeline's depth texture.
+_ShaftEdgeOnFade: How far from looking along the shaft it becomes whole: 0 never fades, 1 fades at any slant.
+_ShaftEndFade: The share of the length over which the far end fades out.
+_ShaftNearFade: Nearer the camera than this, in metres, the shaft is gone; it is whole at twice this.
+_ShaftSpread: How much wider the far end is than the opening.
+_ShaftStreakStrength: How strongly the streaks show: 0 an even shaft.
+_ShaftStreaks: About how many streaks cross the shaft.
+_ShaftSunBright: The sun light's brightness at which the shaft is gone (x) and whole (y), so moonlight and a dimmed shot give none.
+_ShaftSunHeight: The sun's height (the upward part of its direction, 0 the horizon, 1 overhead) at which the shaft is gone (x) and whole (y).
+_ShaftTopFade: The share of the length over which the shaft comes in from its opening.
+_ShaftVeil: How much the shaft also hides what is behind it: 0 only adds light, 1 reads as a haze.
+_SmokeBreakUp: How much noise eats into the ribbon lower down; it always breaks up at the top.
+_SmokeColor: The smoke's lit tone, and by its alpha how strong the smoke is. It takes the world's light.
+_SmokeCurl: How far the strands curl to and fro at the top, in metres.
+_SmokeDepthFade: How far in front of a surface, in metres, the smoke starts to fade into it (0: a hard edge, and no depth read). Needs the pipeline's depth texture.
+_SmokeLean: Metres the top leans for each metre a second of wind.
+_SmokeNearFade: Nearer the camera than this, in metres, the smoke is gone; it is whole at twice this.
+_SmokeNoiseSize: The metres of height one tile of the noise covers: larger, broader wisps.
+_SmokeShade: The smoke's second tone, on the side away from the sun.
+_SmokeSoftness: How soft the wisps' edges are.
+_SmokeSpread: How far the strands part at the top, in metres.
+_SmokeThinFrom: The share of the height above which the smoke thins away to nothing.
+_SmokeToneCut: Moves the line between the two tones: higher, more shade.
 _WorldUV: Maps the base map in world space across XZ (tiling per metre), so floors and walls match across meshes.

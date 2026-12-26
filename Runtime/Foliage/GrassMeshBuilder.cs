@@ -28,13 +28,16 @@ namespace AnimeShaders
         /** <summary>The chance, 0 to 1, that a tuft grows at a world (x, z); null is 1 everywhere.</summary> */
         public Func<Vector2, float> DensityAt { get; }
 
+        /** <summary>The chunk's first tuft's place in its field's baked ground map: how many tufts the chunks before it hold.</summary> */
+        public int FirstSlot { get; }
+
         #endregion
 
         #region Public API
 
         /** <summary>A chunk of <paramref name="size" /> from <paramref name="corner" />.</summary> */
         public GrassBuild(GrassSettings settings, Vector2Int chunk, Vector2 corner, Vector2 size,
-            Func<Vector2, float> heightAt = null, Func<Vector2, float> densityAt = null)
+            Func<Vector2, float> heightAt = null, Func<Vector2, float> densityAt = null, int firstSlot = 0)
         {
             Settings = settings;
             Chunk = chunk;
@@ -42,7 +45,25 @@ namespace AnimeShaders
             Size = size;
             HeightAt = heightAt;
             DensityAt = densityAt;
+            FirstSlot = firstSlot;
         }
+
+        #endregion
+    }
+
+    /** <summary>What a built chunk's tufts are, in the mesh's order: where each roots, its draw, and where its indices end.</summary> */
+    internal sealed class GrassTufts
+    {
+        #region Properties
+
+        /** <summary>Each tuft's root in the chunk's space, rounded as the mesh holds it.</summary> */
+        public List<Vector3> Roots { get; } = new();
+
+        /** <summary>Each tuft's random, rounded as the mesh holds it; never falling along the list.</summary> */
+        public List<float> Draws { get; } = new();
+
+        /** <summary>For each tuft, how many of the mesh's indices it and the tufts before it take.</summary> */
+        public List<int> IndexEnds { get; } = new();
 
         #endregion
     }
@@ -50,9 +71,11 @@ namespace AnimeShaders
     /**
      * <summary>Builds a chunk of grass as one mesh of seeded blade tufts, the same every time for the same build. The
      * mesh is in the chunk's own space: x and z from its corner, y the world height, so it sits at (corner x, 0, corner
-     * z).<para>Per vertex (28 bytes, no normal: the shader takes up): the position in full floats; uv0, in half floats, is (height share 0 at the root to 1 at the tip, side -1 or 1 and 0 at
-     * the tip, the tuft's random, the blade's random); uv1, in half floats, is (the tuft's root, the blade's height in metres). Tufts are
-     * in shuffled order, so any leading run of them is spread over the whole chunk.</para></summary>
+     * z).<para>Per vertex (32 bytes, no normal: the shader takes up): the position in full floats; uv0, in half floats, is (height share 0 at the root to 1 at the tip, side -1 or 1 and 0 at
+     * the tip, the tuft's random, the blade's random); uv1, in half floats, is (the tuft's root, the blade's height in metres); uv2, in half floats, is the tuft's texel in
+     * its field's baked ground map (<see cref="SlotColumns" /> a row). Tufts are in the order of their own random, which
+     * has nothing to do with where they stand, so any leading run of them is spread over the whole chunk, and the tufts a
+     * thinned chunk still shows are always such a run.</para></summary>
      */
     public static class GrassMeshBuilder
     {
@@ -64,8 +87,11 @@ namespace AnimeShaders
         /** <summary>Indices in one blade: three triangles.</summary> */
         public const int BladeIndices = 9;
 
-        /** <summary>The bytes of one vertex: a full-float position and two half-float four-part uvs.</summary> */
-        public const int VertexBytes = 28;
+        /** <summary>The bytes of one vertex: a full-float position, two half-float four-part uvs and a half-float two-part one.</summary> */
+        public const int VertexBytes = 32;
+
+        /** <summary>Tufts in one row of a field's baked ground map.</summary> */
+        public const int SlotColumns = 512;
 
         /** <summary>Metres the bounds reach past the tallest blade, for what sway and bending move.</summary> */
         public const float SwayMargin = 0.25f;
@@ -94,17 +120,23 @@ namespace AnimeShaders
          */
         public static Mesh Build(GrassBuild build)
         {
-            if (build.Settings == null)
-                throw new ArgumentNullException(nameof(build), "A grass build needs settings.");
-            var blades = new Blades();
-            int chunkSeed = Mix(Mix(build.Settings.Seed, build.Chunk.x), build.Chunk.y);
-            PlaceTufts(build, chunkSeed, blades);
-            return blades.Positions.Count == 0 ? null : ToMesh(build, blades);
+            return Build(build, new GrassTufts());
         }
 
         #endregion
 
         #region Helpers
+
+        /** <summary>As <see cref="Build(GrassBuild)" />, also filling <paramref name="tufts" /> with what was built.</summary> */
+        internal static Mesh Build(GrassBuild build, GrassTufts tufts)
+        {
+            if (build.Settings == null)
+                throw new ArgumentNullException(nameof(build), "A grass build needs settings.");
+            var blades = new Blades();
+            int chunkSeed = Mix(Mix(build.Settings.Seed, build.Chunk.x), build.Chunk.y);
+            AddTufts(build, PlaceTufts(build, chunkSeed), blades, tufts);
+            return blades.Positions.Count == 0 ? null : ToMesh(build, blades);
+        }
 
         private static int Mix(int seed, int value)
         {
@@ -117,15 +149,16 @@ namespace AnimeShaders
             }
         }
 
-        private static void PlaceTufts(GrassBuild build, int chunkSeed, Blades blades)
+        private static List<Tuft> PlaceTufts(GrassBuild build, int chunkSeed)
         {
+            var tufts = new List<Tuft>();
             float wanted = build.Settings.Density * Mathf.Max(0f, build.Size.x) * Mathf.Max(0f, build.Size.y);
             var random = new GrassRandom(chunkSeed);
             int count = Mathf.FloorToInt(wanted);
             if (random.Value() < wanted - count)
                 count++;
             if (count == 0)
-                return;
+                return tufts;
 
             int columns = Mathf.Max(1, Mathf.CeilToInt(Mathf.Sqrt(count * build.Size.x / build.Size.y)));
             int rows = Mathf.CeilToInt(count / (float)columns);
@@ -135,7 +168,40 @@ namespace AnimeShaders
             {
                 var own = new GrassRandom(Mix(chunkSeed, cells[tuft]));
                 var local = new Vector2((cells[tuft] % columns + own.Value()) * cellSize.x, (cells[tuft] / columns + own.Value()) * cellSize.y);
-                AddTuft(build, local, own, blades);
+                Vector2 world = build.Corner + local;
+                if (own.Value() >= (build.DensityAt?.Invoke(world) ?? 1f))
+                    continue;
+                var root = new Vector3(local.x, build.HeightAt?.Invoke(world) ?? 0f, local.y);
+                float draw = own.Value();
+                tufts.Add(new Tuft(root, draw, tuft, own));
+            }
+            tufts.Sort(ByDraw);
+            return tufts;
+        }
+
+        /** <summary>By the draw as the mesh holds it, then by placing, so the order is the same every build.</summary> */
+        private static int ByDraw(Tuft first, Tuft second)
+        {
+            int byDraw = AsHeld(first.Draw).CompareTo(AsHeld(second.Draw));
+            return byDraw != 0 ? byDraw : first.Placed.CompareTo(second.Placed);
+        }
+
+        /** <summary>A number as a half float holds it.</summary> */
+        private static float AsHeld(float value)
+        {
+            return Mathf.HalfToFloat(Mathf.FloatToHalf(value));
+        }
+
+        private static void AddTufts(GrassBuild build, List<Tuft> placed, Blades blades, GrassTufts built)
+        {
+            for (int i = 0; i < placed.Count; i++)
+            {
+                Tuft tuft = placed[i];
+                int slot = build.FirstSlot + i;
+                AddTuft(build, tuft, new Vector2(slot % SlotColumns, slot / SlotColumns), blades);
+                built.Roots.Add(new Vector3(AsHeld(tuft.Root.x), AsHeld(tuft.Root.y), AsHeld(tuft.Root.z)));
+                built.Draws.Add(AsHeld(tuft.Draw));
+                built.IndexEnds.Add(blades.Indices.Count);
             }
         }
 
@@ -152,23 +218,17 @@ namespace AnimeShaders
             return order;
         }
 
-        private static void AddTuft(GrassBuild build, Vector2 local, GrassRandom random, Blades blades)
+        private static void AddTuft(GrassBuild build, Tuft tuft, Vector2 slot, Blades blades)
         {
-            Vector2 world = build.Corner + local;
-            float chance = build.DensityAt?.Invoke(world) ?? 1f;
-            if (random.Value() >= chance)
-                return;
-
-            var root = new Vector3(local.x, build.HeightAt?.Invoke(world) ?? 0f, local.y);
-            float tuftRandom = random.Value();
+            GrassRandom random = tuft.Random;
             Vector2Int range = build.Settings.BladesPerTuft;
             int count = random.Whole(range.x, range.y);
             float turn = random.Value() * 360f;
             for (int blade = 0; blade < count; blade++)
-                AddBlade(build.Settings, root, tuftRandom, turn + 360f * blade / count, ref random, blades);
+                AddBlade(build.Settings, tuft.Root, tuft.Draw, turn + 360f * blade / count, slot, ref random, blades);
         }
 
-        private static void AddBlade(GrassSettings settings, Vector3 root, float tuftRandom, float around, ref GrassRandom random, Blades blades)
+        private static void AddBlade(GrassSettings settings, Vector3 root, float tuftRandom, float around, Vector2 slot, ref GrassRandom random, Blades blades)
         {
             Vector3 outward = Quaternion.Euler(0f, around, 0f) * Vector3.forward;
             Vector3 foot = root + outward * (settings.TuftRadius * Mathf.Sqrt(random.Value()));
@@ -181,11 +241,11 @@ namespace AnimeShaders
             int first = blades.Positions.Count;
             var shape = new Vector4(root.x, root.y, root.z, height);
             Vector3 middle = foot + Vector3.up * (height * MidShare) + outward * (lean * MidShare * MidShare);
-            blades.Add(foot - side * halfWidth, new Vector4(0f, -1f, tuftRandom, bladeRandom), shape);
-            blades.Add(foot + side * halfWidth, new Vector4(0f, 1f, tuftRandom, bladeRandom), shape);
-            blades.Add(middle - side * (halfWidth * MidWidth), new Vector4(MidShare, -1f, tuftRandom, bladeRandom), shape);
-            blades.Add(middle + side * (halfWidth * MidWidth), new Vector4(MidShare, 1f, tuftRandom, bladeRandom), shape);
-            blades.Add(foot + Vector3.up * height + outward * lean, new Vector4(1f, 0f, tuftRandom, bladeRandom), shape);
+            blades.Add(foot - side * halfWidth, new Vector4(0f, -1f, tuftRandom, bladeRandom), shape, slot);
+            blades.Add(foot + side * halfWidth, new Vector4(0f, 1f, tuftRandom, bladeRandom), shape, slot);
+            blades.Add(middle - side * (halfWidth * MidWidth), new Vector4(MidShare, -1f, tuftRandom, bladeRandom), shape, slot);
+            blades.Add(middle + side * (halfWidth * MidWidth), new Vector4(MidShare, 1f, tuftRandom, bladeRandom), shape, slot);
+            blades.Add(foot + Vector3.up * height + outward * lean, new Vector4(1f, 0f, tuftRandom, bladeRandom), shape, slot);
             blades.Triangle(first, first + 2, first + 1);
             blades.Triangle(first + 1, first + 2, first + 3);
             blades.Triangle(first + 2, first + 4, first + 3);
@@ -203,7 +263,7 @@ namespace AnimeShaders
             mesh.SetVertexBufferParams(count, Layout);
             var vertices = new GrassVertex[count];
             for (int i = 0; i < count; i++)
-                vertices[i] = new GrassVertex(blades.Positions[i], blades.Blade[i], blades.Root[i]);
+                vertices[i] = new GrassVertex(blades.Positions[i], blades.Blade[i], blades.Root[i], blades.Slot[i]);
             mesh.SetVertexBufferData(vertices, 0, 0, count);
             mesh.SetIndices(blades.Indices, MeshTopology.Triangles, 0, false);
 
@@ -215,12 +275,13 @@ namespace AnimeShaders
             return mesh;
         }
 
-        /** <summary>The vertex layout: position, then the two uvs at half precision.</summary> */
+        /** <summary>The vertex layout: position, then the three uvs at half precision.</summary> */
         private static readonly VertexAttributeDescriptor[] Layout =
         {
             new(VertexAttribute.Position, VertexAttributeFormat.Float32, 3),
             new(VertexAttribute.TexCoord0, VertexAttributeFormat.Float16, 4),
             new(VertexAttribute.TexCoord1, VertexAttributeFormat.Float16, 4),
+            new(VertexAttribute.TexCoord2, VertexAttributeFormat.Float16, 2),
         };
 
         /** <summary>One vertex as the layout packs it.</summary> */
@@ -229,8 +290,9 @@ namespace AnimeShaders
             private readonly Vector3 _position;
             private readonly ushort _bladeX, _bladeY, _bladeZ, _bladeW;
             private readonly ushort _rootX, _rootY, _rootZ, _rootW;
+            private readonly ushort _slotX, _slotY;
 
-            public GrassVertex(Vector3 position, Vector4 blade, Vector4 root)
+            public GrassVertex(Vector3 position, Vector4 blade, Vector4 root, Vector2 slot)
             {
                 _position = position;
                 _bladeX = Mathf.FloatToHalf(blade.x);
@@ -241,6 +303,8 @@ namespace AnimeShaders
                 _rootY = Mathf.FloatToHalf(root.y);
                 _rootZ = Mathf.FloatToHalf(root.z);
                 _rootW = Mathf.FloatToHalf(root.w);
+                _slotX = Mathf.FloatToHalf(slot.x);
+                _slotY = Mathf.FloatToHalf(slot.y);
             }
         }
 
@@ -255,17 +319,20 @@ namespace AnimeShaders
 
             public List<Vector4> Root { get; } = new();
 
+            public List<Vector2> Slot { get; } = new();
+
             public List<int> Indices { get; } = new();
 
             #endregion
 
             #region Public API
 
-            public void Add(Vector3 position, Vector4 blade, Vector4 root)
+            public void Add(Vector3 position, Vector4 blade, Vector4 root, Vector2 slot)
             {
                 Positions.Add(position);
                 Blade.Add(blade);
                 Root.Add(root);
+                Slot.Add(slot);
             }
 
             public void Triangle(int a, int b, int c)
@@ -273,6 +340,34 @@ namespace AnimeShaders
                 Indices.Add(a);
                 Indices.Add(b);
                 Indices.Add(c);
+            }
+
+            #endregion
+        }
+
+        /** <summary>A tuft that grows, before its blades: its root, its random, its place in the placing and its stream as it stands.</summary> */
+        private readonly struct Tuft
+        {
+            #region Properties
+
+            public Vector3 Root { get; }
+
+            public float Draw { get; }
+
+            public int Placed { get; }
+
+            public GrassRandom Random { get; }
+
+            #endregion
+
+            #region Public API
+
+            public Tuft(Vector3 root, float draw, int placed, GrassRandom random)
+            {
+                Root = root;
+                Draw = draw;
+                Placed = placed;
+                Random = random;
             }
 
             #endregion

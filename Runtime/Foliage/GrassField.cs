@@ -7,12 +7,14 @@ namespace AnimeShaders
 {
     /**
      * <summary>A field of grass over the ground: chunks of seeded blade tufts built when it is switched on (in the Editor
-     * too) and taken down when it is switched off, drawn by Unity with no work in C# each frame. The chunks are hidden,
+     * too) and taken down when it is switched off. Before each camera draws, a chunk is left drawing only the tufts that
+     * can stand at its distance, which allocates nothing. The chunks are hidden,
      * never saved, in this object's scene, standing in world space at this object's height (so this object's scale and
      * turn never reach them, and the heights the mesh holds at half precision stay small).<para>It builds again a moment
-     * after anything it reads changes in the Editor (its fields, its object moved, a clearing, the settings); after an edit
-     * to the ground material, press Rebuild.</para> Its colour is the
-     * ground's: the runtime material is the settings' template with the ground material's values copied over it.</summary>
+     * after anything it reads changes in the Editor (its fields, its object moved, a clearing, the settings, the ground
+     * material); after reimporting one of the ground's textures, press Rebuild.</para> Its colour is the
+     * ground's: the runtime material is the settings' template with the ground material's values copied over it, and the
+     * ground's answer at each tuft is baked into a small map as it builds.</summary>
      */
     [ExecuteAlways]
     [DisallowMultipleComponent]
@@ -45,9 +47,12 @@ namespace AnimeShaders
         private const float RayLength = 100f;
 
         private bool _buildAsked;
-        private readonly List<GameObject> _chunks = new();
-        private readonly List<Mesh> _meshes = new();
+        private readonly List<GrassChunk> _chunks = new();
         private Material _material;
+        private GrassGroundMap _ground;
+#if UNITY_EDITOR
+        private int _groundEdits;
+#endif
 
         #endregion
 
@@ -59,6 +64,12 @@ namespace AnimeShaders
         /** <summary>How many chunks are built.</summary> */
         public int ChunkCount => _chunks.Count;
 
+        /** <summary>The baked ground map, or null where nothing was baked (the grass then asks the ground at every vertex).</summary> */
+        internal RenderTexture GroundMap => _ground?.Texture;
+
+        /** <summary>Draws every tuft whatever the camera: what drawing the standing ones alone is compared against.</summary> */
+        internal bool DrawsEverything { get; set; }
+
         #endregion
 
         #region MonoBehaviour Callbacks
@@ -67,12 +78,14 @@ namespace AnimeShaders
         {
             _fields.Add(this);
             transform.hasChanged = false;
+            RenderPipelineManager.beginCameraRendering += OnBeginCamera;
             Build();
         }
 
         private void OnDisable()
         {
             _fields.Remove(this);
+            RenderPipelineManager.beginCameraRendering -= OnBeginCamera;
             _buildAsked = false;
             Clear();
         }
@@ -120,15 +133,19 @@ namespace AnimeShaders
             Invoke(nameof(BuildAsked), 0f);
         }
 
-        /** <summary>Takes the field down and builds it again from its settings, ground and clearings.</summary> */
+        /** <summary>Takes the field down and, if it is switched on, builds it again from its settings, ground and clearings.</summary> */
         public void Build()
         {
             Clear();
-            if (settings == null || settings.TemplateMaterial == null || groundMaterial == null)
+            if (!isActiveAndEnabled || settings == null || settings.TemplateMaterial == null || groundMaterial == null)
                 return;
 
             _material = new Material(settings.TemplateMaterial) { name = settings.TemplateMaterial.name + " (field)", hideFlags = HideFlags.DontSave };
             _material.CopyMatchingPropertiesFromMaterial(groundMaterial);
+            _material.SetFloat(AnimeShaderIds.MaterialProperties.GrassBaked, 0f);
+#if UNITY_EDITOR
+            _groundEdits = UnityEditor.EditorUtility.GetDirtyCount(groundMaterial);
+#endif
             GrassMaterial.ApplySettings(_material, settings);
 
             float chunk = settings.ChunkSize;
@@ -139,22 +156,75 @@ namespace AnimeShaders
             var ground = new GroundProbe(groundLayers, centre.y);
             float cleared = ClearedRadius(out Vector2 circleCentre);
             float baseHeight = centre.y;
+            var roots = new List<Vector2>();
             for (int x = 0; x < columns; x++)
             for (int z = 0; z < rows; z++)
             {
                 var corner = new Vector2(min.x + x * chunk, min.y + z * chunk);
                 var chunkSize = new Vector2(Mathf.Min(chunk, min.x + size.x - corner.x), Mathf.Min(chunk, min.y + size.y - corner.y));
                 Vector2Int place = Vector2Int.FloorToInt(corner / chunk);
+                var tufts = new GrassTufts();
                 Mesh mesh = GrassMeshBuilder.Build(new GrassBuild(settings, place, corner, chunkSize, world => ground.HeightAt(world) - baseHeight,
-                    world => (world - circleCentre).sqrMagnitude < cleared * cleared ? 0f : Density(world, ground, min)));
-                if (mesh != null)
-                    AddChunk(mesh, new Vector3(corner.x, baseHeight, corner.y));
+                    world => (world - circleCentre).sqrMagnitude < cleared * cleared ? 0f : Density(world, ground, min), roots.Count), tufts);
+                if (mesh == null)
+                    continue;
+                foreach (Vector3 root in tufts.Roots)
+                    roots.Add(corner + new Vector2(root.x, root.z));
+                AddChunk(mesh, tufts, new Vector3(corner.x, baseHeight, corner.y));
+            }
+            if (GrassGroundMap.Fits(roots.Count))
+                _ground = new GrassGroundMap(_material, roots);
+            else if (roots.Count > 0 && SystemInfo.graphicsDeviceType != GraphicsDeviceType.Null)
+                Debug.LogWarning($"{name}: {roots.Count} tufts cannot be baked here, so the grass costs far more.", this);
+        }
+
+        /** <summary>Leaves each chunk drawing the tufts that can stand for a camera at <paramref name="eye" />. Allocates nothing.</summary> */
+        internal void Stand(Vector3 eye)
+        {
+            if (_chunks.Count == 0)
+                return;
+            var standing = new GrassStanding(_material, (AnimeTierDrop)(int)Shader.GetGlobalFloat(AnimeShaderIds.Director.TierDrops));
+            for (int i = 0; i < _chunks.Count; i++)
+            {
+                if (DrawsEverything)
+                    _chunks[i].DrawAll();
+                else
+                    _chunks[i].Stand(standing, eye);
             }
         }
 
         #endregion
 
+        #region Event Handlers
+
+        private void OnBeginCamera(ScriptableRenderContext context, Camera camera)
+        {
+            if (camera.cameraType == CameraType.Preview || camera.scene.IsValid() && camera.scene != gameObject.scene)
+                return;
+#if UNITY_EDITOR
+            BuildAfterGroundEdits();
+#endif
+            if (_ground != null && !_ground.Texture.IsCreated())
+                _ground.Bake();
+            Stand(camera.transform.position);
+        }
+
+        #endregion
+
         #region Helpers
+
+#if UNITY_EDITOR
+        private void BuildAfterGroundEdits()
+        {
+            if (groundMaterial == null)
+                return;
+            int edits = UnityEditor.EditorUtility.GetDirtyCount(groundMaterial);
+            if (edits == _groundEdits)
+                return;
+            _groundEdits = edits;
+            RequestBuild();
+        }
+#endif
 
         private void BuildAsked()
         {
@@ -191,7 +261,7 @@ namespace AnimeShaders
             return density;
         }
 
-        private void AddChunk(Mesh mesh, Vector3 corner)
+        private void AddChunk(Mesh mesh, GrassTufts tufts, Vector3 corner)
         {
             var chunk = new GameObject(mesh.name) { hideFlags = HideFlags.HideAndDontSave };
             SceneManager.MoveGameObjectToScene(chunk, gameObject.scene);
@@ -204,31 +274,21 @@ namespace AnimeShaders
             renderer.lightProbeUsage = LightProbeUsage.Off;
             renderer.reflectionProbeUsage = ReflectionProbeUsage.Off;
             renderer.allowOcclusionWhenDynamic = false;
-            _chunks.Add(chunk);
-            _meshes.Add(mesh);
+            _chunks.Add(new GrassChunk(chunk, renderer, mesh, tufts, corner));
         }
 
         private void Clear()
         {
-            foreach (GameObject chunk in _chunks)
-                Remove(chunk);
-            foreach (Mesh mesh in _meshes)
-                Remove(mesh);
+            foreach (GrassChunk chunk in _chunks)
+            {
+                MadeObject.Destroy(chunk.Holder);
+                MadeObject.Destroy(chunk.Mesh);
+            }
             _chunks.Clear();
-            _meshes.Clear();
-            Remove(_material);
+            _ground?.Dispose();
+            _ground = null;
+            MadeObject.Destroy(_material);
             _material = null;
-        }
-
-        /** <summary>Destroys something made, in Play Mode or in the Editor alike.</summary> */
-        private static void Remove(Object made)
-        {
-            if (made == null)
-                return;
-            if (Application.isPlaying)
-                Object.Destroy(made);
-            else
-                DestroyImmediate(made);
         }
 
         /** <summary>The ground's height under a point, asked once per place: a ray down against the ground layers, or flat with none.</summary> */

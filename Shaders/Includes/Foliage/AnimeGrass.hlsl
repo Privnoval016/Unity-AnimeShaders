@@ -5,16 +5,26 @@
 //
 // The mesh (GrassMeshBuilder), with no normal (the ground's up is the object's up): position, the blade's vertex; uv0,
 // x the height share (0 root, 1 tip), y the side, z the tuft's random, w the blade's random; uv1, xyz the tuft's root
-// in object space, w the blade's height in metres.
+// in object space, w the blade's height in metres; uv2, the tuft's texel in the field's baked ground map.
 //
 // A blade that is thinned away, or stands where nothing grows, has every vertex at its tuft's root: no area, no discard.
 //
-// Reads per standing vertex: what AnimeFieldAtRoot reads, and the noise once for the gust while the wind blows. A
-// thinned vertex reads nothing.
+// The ground's answer at a root (its colour and whether something grows there) never changes while a field stands, so a
+// GrassField bakes it once, a texel a tuft, with AnimeFieldAtRoot (the BakeGround pass), and each vertex reads that one
+// texel. A material nothing baked (_GrassBaked 0) asks AnimeFieldAtRoot at every vertex instead.
+//
+// Reads per standing vertex: the baked texel (not baked: what AnimeFieldAtRoot reads), and the noise once for the gust
+// while the wind blows. A thinned vertex reads nothing. A standing one also turns the benders' loop once a slot in use.
+//
+// GrassStanding.cs mirrors the thinning below to leave the tufts that can't stand undrawn: change the two together.
 
 #include "../World/AnimeFieldColour.hlsl"
 #include "../Wind/AnimeWind.hlsl"
+#include "../Wind/AnimeWindBenders.hlsl"
 #include "../Core/AnimeDirector.hlsl"
+
+// A texel a tuft: rgb the field's colour at its root, a how much grows there.
+TEXTURE2D(_GrassGround);
 
 // How wide, in tuft draws, a tuft shrinks over as thinning reaches it, so none pops.
 #define ANIME_GRASS_THIN_BAND 0.08
@@ -33,6 +43,7 @@ struct AnimeGrassAttributes
     float4 positionOS : POSITION;
     float4 blade : TEXCOORD0;
     float4 root : TEXCOORD1;
+    float2 slot : TEXCOORD2;
     UNITY_VERTEX_INPUT_INSTANCE_ID
 };
 
@@ -47,11 +58,11 @@ struct AnimeGrassBlade
     bool stands;
 };
 
-// Where bodies push blades aside: the tip's offset in metres (x and z sideways, y down, so negative) for the tuft
-// rooted at <rootWS>. Nothing pushes yet.
-float3 AnimeGrassPush(float3 rootWS)
+// Where bodies push blades aside: the tip's offset in metres (x and z sideways, y down, so negative) for a blade
+// <height> metres tall in the tuft rooted at <rootWS>.
+float3 AnimeGrassPush(float3 rootWS, float height)
 {
-    return float3(0.0, 0.0, 0.0);
+    return AnimeBendersPush(rootWS, height);
 }
 
 float AnimeGrassPast(float away)
@@ -86,6 +97,24 @@ float2 AnimeGrassWindLean(float3 rootWS, float draw)
     return lean;
 }
 
+// The ground at a tuft's root: the baked texel, or worked out here where nothing was baked.
+AnimeFieldRoot AnimeGrassGround(float2 slot, float3 rootWS)
+{
+    AnimeFieldRoot field;
+    UNITY_BRANCH
+    if (_GrassBaked > 0.5h)
+    {
+        float4 texel = LOAD_TEXTURE2D_LOD(_GrassGround, int2(slot), 0);
+        field.colour = texel.rgb;
+        field.grows = texel.a;
+    }
+    else
+    {
+        field = AnimeFieldAtRoot(rootWS);
+    }
+    return field;
+}
+
 AnimeGrassBlade AnimeGrassShape(AnimeGrassAttributes input)
 {
     AnimeGrassBlade blade = (AnimeGrassBlade)0;
@@ -99,7 +128,7 @@ AnimeGrassBlade AnimeGrassShape(AnimeGrassAttributes input)
     UNITY_BRANCH
     if (size > 0.0)
     {
-        AnimeFieldRoot field = AnimeFieldAtRoot(blade.rootWS);
+        AnimeFieldRoot field = AnimeGrassGround(input.slot, blade.rootWS);
         size *= field.grows * lerp(ANIME_GRASS_NEAR_LEAST, 1.0, saturate(away / max(_GrassNearDistance, 1e-3)));
         blade.ground = field.colour;
         blade.stands = size > 0.0;
@@ -114,7 +143,7 @@ AnimeGrassBlade AnimeGrassShape(AnimeGrassAttributes input)
         fromRoot *= size;
 
         float height = input.root.w * size * shorten;
-        float3 push = AnimeGrassPush(blade.rootWS);
+        float3 push = AnimeGrassPush(blade.rootWS, height);
         float2 tip = AnimeGrassWindLean(blade.rootWS, input.blade.z) * height + push.xz;
         float most = ANIME_GRASS_MOST_LEAN * height;
         tip *= min(1.0, most / max(length(tip), 1e-5));
