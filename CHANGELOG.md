@@ -18,7 +18,8 @@
 - Grass parts round bodies: `WindBender`, `WindBenders` (12 body slots, 4 timed push slots, published by `WorldWind`),
   `Includes/Wind/AnimeWindBenders.hlsl`, read by `Anime/Grass`. Tests: `WindBenderTests`, two cases in `GrassRenderTests`.
 - Motes: `Anime/Motes` (`Includes/Ambience/AnimeMotes.hlsl`; drifting lit dust or glowing points in a box round the camera
-  or at an object, no texture, no keyword for an option), `MoteMeshBuilder` and `MoteRow`. Uses the
+  or at an object, no keyword for an option; round dots, or specks cut from a row of
+  shapes, tumbling and tinted), `MoteMeshBuilder` and `MoteRow`. Uses the
   `ThinScatter` tier drop. Tests: `MoteTests`; `PropertyNameTests` holds the name table.
 - Ambience: `AmbienceProfile`, `AmbienceDirector` (builds the mote layers; the one writer of `_AnimeAmbience` and
   `_AnimeAmbienceGlow`; scales gusts), `AmbienceArea`, `AmbienceHold`, per-sky rows; `AreaBox` taken out of `LightArea`,
@@ -33,6 +34,8 @@
   back to the one before it.
 - A hush quietens smoke and light shafts (`_AnimeAmbience` z and w; never to nothing). Timed `WindBenders.Push`es puff
   nearby motes away (`_MotePush`); the published push strength's y is its age.
+- The depth-edge rim draws no pixel at no strength (its vertices are collapsed), so a pass can stay on until a property
+  block raises it. Tests: `DepthRimTests`.
 
 ## 0.8.0 (2026-12-24)
 

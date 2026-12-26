@@ -32,7 +32,14 @@ CBUFFER_START(UnityPerMaterial)
     float _MoteWander;
     float _MoteWanderRate;
     float _MotePush;
+    float _MoteShapeCount;
+    float _MoteTumble;
+    half4 _MoteTintLow;
+    half4 _MoteTintHigh;
 CBUFFER_END
+
+TEXTURE2D(_MoteShapes);
+SAMPLER(sampler_MoteShapes);
 
 // How wide, in share draws, a mote fades as the share reaches it, so a changing share pops none.
 #define ANIME_MOTE_SHARE_BAND 0.05
@@ -42,6 +49,13 @@ CBUFFER_END
 #define ANIME_MOTE_UNSEEN (1.0 / 255.0)
 // The seconds a push takes to move the motes all the way, so none jumps as it lands.
 #define ANIME_MOTE_PUSH_EASE 0.25
+
+// The pixels across at which a mote is still a round dot, and at which it is its whole shape.
+#define ANIME_MOTE_DOT_PIXELS 3.0
+#define ANIME_MOTE_SHAPE_PIXELS 7.0
+// The narrowest a tumbling mote turns, as a share of its width, and its light there.
+#define ANIME_MOTE_NARROWEST 0.3
+#define ANIME_MOTE_EDGE_LIGHT 0.6
 
 struct AnimeMoteAttributes
 {
@@ -54,7 +68,8 @@ struct AnimeMoteAttributes
 struct AnimeMoteVaryings
 {
     half4 colour : TEXCOORD0;
-    float3 uvDepth : TEXCOORD1;
+    // The corner (xy), the distance along the view (z), the shape's cell with how much of the shape shows in its fraction (w).
+    float4 uvDepth : TEXCOORD1;
     float4 positionCS : SV_POSITION;
     UNITY_VERTEX_OUTPUT_STEREO
 };
@@ -116,7 +131,36 @@ float AnimeMoteKept(float draw)
     return saturate((share * (1.0 + ANIME_MOTE_SHARE_BAND) - draw) / ANIME_MOTE_SHARE_BAND);
 }
 
-half3 AnimeMoteColour(float3 positionWS, float fogDepth)
+// A draw 0..1 of the mote's own from its phases, another for each <salt>.
+float AnimeMoteDraw(float4 phases, float salt)
+{
+    return frac(sin(dot(phases, float4(12.9898, 78.233, 37.719, 9.151)) + salt) * 43758.5453);
+}
+
+// Turns the mote's quad: <corner> about the view by its own angle, narrowed as it tumbles; <light>, less seen edge on.
+float2 AnimeMoteTurned(float2 corner, float4 phases, out half light)
+{
+    light = 1.0h;
+    if (_MoteShapeCount < 0.5)
+        return corner;
+    float spun = _MoteTumble > 0.0 ? _AnimeWindMotion.w * (AnimeMoteDraw(phases, 1.0) < 0.5 ? -1.0 : 1.0) : 0.0;
+    float facing = abs(cos(TWO_PI * (_AnimeWindMotion.w + AnimeMoteDraw(phases, 2.0))));
+    float narrowed = lerp(1.0, max(facing, ANIME_MOTE_NARROWEST), _MoteTumble);
+    light = lerp(1.0, lerp(ANIME_MOTE_EDGE_LIGHT, 1.0, facing), _MoteTumble);
+    corner.y *= narrowed;
+    float s, c;
+    sincos(TWO_PI * (spun + AnimeMoteDraw(phases, 3.0)), s, c);
+    return float2(corner.x * c - corner.y * s, corner.x * s + corner.y * c);
+}
+
+// The mote's tint: from one end through none to the other.
+half3 AnimeMoteTint(float4 phases)
+{
+    half draw = AnimeMoteDraw(phases, 4.0) * 2.0 - 1.0;
+    return lerp(half3(1.0h, 1.0h, 1.0h), draw < 0.0h ? _MoteTintLow.rgb : _MoteTintHigh.rgb, abs(draw));
+}
+
+half3 AnimeMoteColour(float3 positionWS, float fogDepth, half3 tint)
 {
     half3 colour = _MoteColor.rgb;
     UNITY_BRANCH
@@ -124,6 +168,7 @@ half3 AnimeMoteColour(float3 positionWS, float fogDepth)
         colour *= AnimeAmbienceLight();
     else
         colour = lerp(colour, _AnimeAmbienceGlow.rgb, saturate(_AnimeAmbienceGlow.a));
+    colour *= tint;
     return AnimeAmbienceFog(colour, positionWS, fogDepth);
 }
 
@@ -152,11 +197,15 @@ AnimeMoteVaryings AnimeMoteVertex(AnimeMoteAttributes input)
     UNITY_BRANCH
     if (alpha > ANIME_MOTE_UNSEEN)
     {
-        float3 offset = (UNITY_MATRIX_V[0].xyz * input.mote.x + UNITY_MATRIX_V[1].xyz * input.mote.y) * (drawn * 0.5);
+        half light;
+        float2 corner = AnimeMoteTurned(input.mote.xy, input.phases, light);
+        float3 offset = (UNITY_MATRIX_V[0].xyz * corner.x + UNITY_MATRIX_V[1].xyz * corner.y) * (drawn * 0.5);
         float3 positionWS = middle + offset;
         output.positionCS = TransformWorldToHClip(positionWS);
-        output.colour = half4(AnimeMoteColour(middle, middleCS.z), alpha);
-        output.uvDepth = float3(input.mote.xy, -TransformWorldToView(positionWS).z);
+        output.colour = half4(AnimeMoteColour(middle, middleCS.z, AnimeMoteTint(input.phases) * light), alpha);
+        float cell = min(floor(AnimeMoteDraw(input.phases, 5.0) * _MoteShapeCount), max(_MoteShapeCount - 1.0, 0.0));
+        float shown = saturate((drawn / max(pixel, 1e-6) - ANIME_MOTE_DOT_PIXELS) / (ANIME_MOTE_SHAPE_PIXELS - ANIME_MOTE_DOT_PIXELS));
+        output.uvDepth = float4(input.mote.xy, -TransformWorldToView(positionWS).z, cell + 0.01 + 0.98 * shown);
     }
     return output;
 }
@@ -165,6 +214,13 @@ half4 AnimeMoteFragment(AnimeMoteVaryings input) : SV_Target
 {
     UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
     half round01 = saturate(1.0 - dot(input.uvDepth.xy, input.uvDepth.xy));
+    UNITY_BRANCH
+    if (_MoteShapeCount > 0.5)
+    {
+        float cell = floor(input.uvDepth.w);
+        float2 uv = float2((cell + input.uvDepth.x * 0.5 + 0.5) / _MoteShapeCount, input.uvDepth.y * 0.5 + 0.5);
+        round01 = lerp(round01, SAMPLE_TEXTURE2D(_MoteShapes, sampler_MoteShapes, uv).r, saturate((frac(input.uvDepth.w) - 0.01) / 0.98));
+    }
     half shape = lerp(saturate(2.0h * round01), round01 * round01, _MoteSoftness);
     half alpha = input.colour.a * shape;
     UNITY_BRANCH

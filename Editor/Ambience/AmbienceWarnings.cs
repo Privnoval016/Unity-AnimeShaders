@@ -7,7 +7,7 @@ namespace AnimeShaders.EditorTools
     {
         #region Public API
 
-        /** <summary>No rows; a row with no material, the wrong shader or no motes; a sky twice or missing; a row that hides everything.</summary> */
+        /** <summary>No rows; a row with no material, the wrong shader, shapes counted but not given, or no motes; a sky twice or missing; a row that hides everything.</summary> */
         public static IEnumerable<string> Of(AmbienceProfile profile)
         {
             if (profile.Motes.Count == 0)
@@ -19,6 +19,8 @@ namespace AnimeShaders.EditorTools
                     yield return $"Mote row {i + 1} has no material: it is left out.";
                 else if (row.Material.shader == null || row.Material.shader.name != AnimeShaderIds.MoteShader)
                     yield return $"Mote row {i + 1}'s material should use {AnimeShaderIds.MoteShader}.";
+                else if (row.Material.GetFloat(AnimeShaderIds.Motes.MoteShapeCount) > 0f && row.Material.GetTexture(AnimeShaderIds.Motes.MoteShapes) == null)
+                    yield return $"Mote row {i + 1}'s material counts shapes but has none: its motes are squares.";
                 if (row.Count <= 0)
                     yield return $"Mote row {i + 1} has no motes: it is left out.";
             }

@@ -1789,6 +1789,36 @@ namespace AnimeShaders
             /** <summary>The property id of _MoteWanderRate.</summary> */
             public static readonly int MoteWanderRate = Shader.PropertyToID(MoteWanderRateName);
 
+            /** <summary>The name _MoteShapes.</summary> */
+            public const string MoteShapesName = "_MoteShapes";
+
+            /** <summary>The property id of _MoteShapes.</summary> */
+            public static readonly int MoteShapes = Shader.PropertyToID(MoteShapesName);
+
+            /** <summary>The name _MoteShapeCount.</summary> */
+            public const string MoteShapeCountName = "_MoteShapeCount";
+
+            /** <summary>The property id of _MoteShapeCount.</summary> */
+            public static readonly int MoteShapeCount = Shader.PropertyToID(MoteShapeCountName);
+
+            /** <summary>The name _MoteTumble.</summary> */
+            public const string MoteTumbleName = "_MoteTumble";
+
+            /** <summary>The property id of _MoteTumble.</summary> */
+            public static readonly int MoteTumble = Shader.PropertyToID(MoteTumbleName);
+
+            /** <summary>The name _MoteTintLow.</summary> */
+            public const string MoteTintLowName = "_MoteTintLow";
+
+            /** <summary>The property id of _MoteTintLow.</summary> */
+            public static readonly int MoteTintLow = Shader.PropertyToID(MoteTintLowName);
+
+            /** <summary>The name _MoteTintHigh.</summary> */
+            public const string MoteTintHighName = "_MoteTintHigh";
+
+            /** <summary>The property id of _MoteTintHigh.</summary> */
+            public static readonly int MoteTintHigh = Shader.PropertyToID(MoteTintHighName);
+
             /** <summary>The name _MoteDrift.</summary> */
             public const string MoteDriftName = "_MoteDrift";
 

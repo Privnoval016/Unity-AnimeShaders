@@ -11,8 +11,8 @@ namespace AnimeShaders.Tests
     /**
      * <summary>The motes on made data, judged by where they cover the frame: the builder makes the count asked from its
      * seed; the drift moves them; the near fade, the share and a thinned tier hide them; a box repeats as the camera
-     * moves and follows it anywhere; the ambience's globals thin lit and glowing motes apart and recolour the glow; and the
-     * layers are a renderer a row, written the wind, allocating nothing.</summary>
+     * moves and follows it anywhere; the ambience's globals thin lit and glowing motes apart and recolour the glow; a mote is
+     * cut to its shape, tinted and tumbled; and the layers are a renderer a row, written the wind, allocating nothing.</summary>
      */
     public class MoteTests
     {
@@ -22,6 +22,8 @@ namespace AnimeShaders.Tests
         private const float Box = 2f;
         private const float CameraDistance = 5f;
         private const float Seen = 0.02f;
+        private const float LargeMote = 0.6f;
+        private const int CellPixels = 8;
 
         private readonly List<Object> _made = new();
         private LitStage _stage;
@@ -79,6 +81,29 @@ namespace AnimeShaders.Tests
             new Vector3(0.3f, 0.7f, 0.5f), new Vector3(0.7f, 0.7f, 0.5f));
 
         private Color Strongest() => _stage.Render().OrderByDescending(pixel => pixel.a).First();
+
+        /** <summary>Gives the material a row of shapes, each cell one value all over: 1 a square of the mote's whole size, 0 nothing.</summary> */
+        private void Shapes(params float[] cells)
+        {
+            var row = new Texture2D(cells.Length * CellPixels, CellPixels, TextureFormat.RGBA32, false, true) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Point };
+            _made.Add(row);
+            row.SetPixels(Enumerable.Range(0, row.width * row.height).Select(i => new Color(cells[i % row.width / CellPixels], 0f, 0f)).ToArray());
+            row.Apply();
+            _material.SetTexture(Ids.MoteShapes, row);
+            _material.SetFloat(Ids.MoteShapeCount, cells.Length);
+        }
+
+        /** <summary>The pixels covered at eight moments of one sway of the wind.</summary> */
+        private int[] CountsThroughASway()
+        {
+            var counts = new int[8];
+            for (int i = 0; i < counts.Length; i++)
+            {
+                Shader.SetGlobalVector(AnimeShaderIds.Wind.AnimeWindMotion, new Vector4(0f, 0f, 0f, i / (float)counts.Length));
+                counts[i] = Count();
+            }
+            return counts;
+        }
 
         private void MoveCamera(float x) => _stage.Camera.transform.position = new Vector3(x, 0f, -CameraDistance);
 
@@ -256,6 +281,77 @@ namespace AnimeShaders.Tests
             Assert.Less(red.g, 0.1f, "replaced by the glow colour");
             Shader.SetGlobalVector(AnimeShaderIds.Ambience.AnimeAmbienceGlow, new Vector4(1f, 0f, 0f, 0f));
             Assert.AreEqual(1f, Strongest().g, 0.1f, "alpha 0 keeps the material's");
+        }
+
+        [Test]
+        public void AMote_IsCutToItsShape_AndIsRoundWithNone()
+        {
+            _material.SetVector(Ids.MoteSize, Vector4.one * LargeMote);
+            Draw(At(new Vector3(0.5f, 0.5f, 0.5f)));
+            int round = Count();
+            Shapes(1f);
+            Assert.Greater(Count(), round * 1.15f, "a cell filled to its corners covers more than the dot");
+            Shapes(0f);
+            Assert.AreEqual(0, Count(), "an empty cell draws nothing");
+            _material.SetFloat(Ids.MoteShapeCount, 0f);
+            Assert.AreEqual(round, Count(), "no shapes counted: the texture is not read");
+        }
+
+        [Test]
+        public void EachMote_TakesOneShapeOfTheRow()
+        {
+            _material.SetVector(Ids.MoteSize, Vector4.one * LargeMote);
+            Draw(Made(12));
+            Shapes(1f, 1f);
+            int all = Count();
+            Shapes(1f, 0f);
+            int first = Count();
+            Shapes(0f, 1f);
+            int second = Count();
+            Assert.Greater(first, 0, "some motes take the first shape");
+            Assert.Greater(second, 0, "others the second");
+            Assert.Less(first, all);
+            Assert.Less(second, all);
+        }
+
+        [Test]
+        public void AMoteTooSmallToShowAShape_StaysADot()
+        {
+            float pixel = _stage.Camera.orthographicSize * 2f / Pixels;
+            Draw(At(new Vector3(0.5f, 0.5f, 0.5f)));
+            Shapes(0f);
+            _material.SetVector(Ids.MoteSize, Vector4.one * (pixel * 2.5f));
+            Assert.Greater(Count(), 0, "a few pixels across, it is still a dot");
+            _material.SetVector(Ids.MoteSize, Vector4.one * (pixel * 12f));
+            Assert.AreEqual(0, Count(), "large enough, it is its empty shape");
+        }
+
+        [Test]
+        public void TheTints_SpreadTheMotesBetweenThem_WhiteOnesLeaveThem()
+        {
+            Draw(Made(12));
+            Color[] plain = _stage.Render().Where(pixel => pixel.a > Seen).ToArray();
+            Assert.IsNotEmpty(plain);
+            Assert.IsTrue(plain.All(pixel => Mathf.Abs(pixel.r - pixel.g) < 0.01f), "white tints: every mote is the material's colour");
+            _material.SetColor(Ids.MoteTintLow, Color.red);
+            _material.SetColor(Ids.MoteTintHigh, Color.green);
+            Color[] tinted = _stage.Render().Where(pixel => pixel.a > Seen).ToArray();
+            Assert.IsTrue(tinted.Any(pixel => pixel.r > pixel.g + 0.05f), "some motes lean to one tint");
+            Assert.IsTrue(tinted.Any(pixel => pixel.g > pixel.r + 0.05f), "others to the other");
+        }
+
+        [Test]
+        public void ATumblingMote_NarrowsAsItTurns_AStillOneKeepsItsShape()
+        {
+            _material.SetVector(Ids.MoteSize, Vector4.one * LargeMote);
+            Draw(At(new Vector3(0.5f, 0.5f, 0.5f)));
+            Shapes(1f);
+            int[] still = CountsThroughASway();
+            Assert.AreEqual(still.Min(), still.Max(), "no tumble, no turning");
+            _material.SetFloat(Ids.MoteTumble, 1f);
+            int[] tumbling = CountsThroughASway();
+            Assert.Greater(tumbling.Min(), 0, "it never vanishes edge on");
+            Assert.Less(tumbling.Min(), tumbling.Max() * 0.7f);
         }
 
         [Test]

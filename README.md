@@ -154,8 +154,9 @@ pass is enqueued every frame and draws nothing where no such body is in view. Ea
 1080p, held on screen to the line's far distance, then thinning, never under one pixel) along its normal; where it is
 farther than `_RimDepthThreshold` metres (scaled up past 10 m) the pixel takes `_RimColor` times `_RimStrength` (by **Depth Rim Blend**: Add adds it as light; Brighten multiplies the colour beneath by one plus it, so the part's own colour brightens and the Rim Colour is a tint), faded
 by how much the edge faces the light (`_RimLightMask`). Turn it on with **Use Depth Edge Rim** or
-`AnimeMaterials.SetRimDepth` (the switch and the pass together, so a material without it costs nothing). A fading body
-takes no rim; a camera whose renderer lacks the feature draws none. XR single-pass is not handled. The fresnel rim
+`AnimeMaterials.SetRimDepth` (the switch and the pass together, so a material without it costs nothing). A body whose Rim Strength is
+0 shades no pixel: the rim's vertices are collapsed, so a material can keep the pass on for a property block to raise
+later, at the cost of its draw call. A fading body takes no rim; a camera whose renderer lacks the feature draws none. XR single-pass is not handled. The fresnel rim
 (**Use Fresnel Rim**) is the forward pass's own and needs no feature.
 
 ### The world: `Anime/World`, `Anime/Ground`, `Anime/Sky` and sky presets
@@ -359,7 +360,11 @@ wind: they hang still) and wander in whole multiples of its sway rate. They fade
 into surfaces (**Depth Fade**, which needs the pipeline's depth texture; 0 reads none), and are never drawn smaller than
 **Least Size**. Lit dust takes the world's light, ambient and fog; glow keeps its colour (keep it under your bloom
 threshold). No keyword for either. **Follows The Camera** off stands the box at the object, its axes the world's (rotation
-and scale ignored). One draw a row; a `ThinScatter` tier draws each row's low-tier share. They are not in the depth or
+and scale ignored). **Shapes** is a row of square cells (white where the speck is; clamped, linear) and **Shapes In The
+Row** how many it holds: each mote takes one, from a few pixels across up (smaller ones stay dots); 0 is round dots and
+reads no texture. **Tumble** turns and narrows them with the wind's sway; the two **Tints** spread the motes' colours
+between them, through none. A shape covers less than a dot, so give it a larger size. One draw a row; a `ThinScatter`
+tier draws each row's low-tier share. They are not in the depth or
 motion textures and sort with other transparents by the origin. After editing a row's material, change the field or Rebuild.
 
 ### Motes in a place

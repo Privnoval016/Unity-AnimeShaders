@@ -1,6 +1,7 @@
 Shader "Anime/Motes"
 {
-    // Motes: small soft camera-facing dots (MoteMeshBuilder) filling a box that wraps round the camera (or, with Follow
+    // Motes: small soft camera-facing dots, or specks cut from a row of shapes (MoteMeshBuilder),
+    // filling a box that wraps round the camera (or, with Follow
     // Camera off, stands at the object's position, its axes the world's), drifting by the offset a MoteLayer writes and
     // wandering in time with the wind's sway. Faded near the lens, at the box's faces and against the scene's depth
     // (which needs the pipeline's depth texture), never smaller on screen than Least Size. Lit dust takes the world's
@@ -15,6 +16,12 @@ Shader "Anime/Motes"
         _MoteLowTierShare("Low Tier Share", Range(0, 1)) = 0.5
         _MoteSize("Size (m: min, max)", Vector) = (0.012, 0.024, 0, 0)
         _MoteLeastSize("Least Size", Range(0, 10)) = 2
+
+        [NoScaleOffset] _MoteShapes("Shapes (a row of cells)", 2D) = "white" {}
+        [IntRange] _MoteShapeCount("Shapes In The Row (0: round dots)", Range(0, 16)) = 0
+        _MoteTumble("Tumble", Range(0, 1)) = 0
+        [HDR] _MoteTintLow("Tint, One End", Color) = (1, 1, 1, 1)
+        [HDR] _MoteTintHigh("Tint, Other End", Color) = (1, 1, 1, 1)
 
         [AnimeSection(Box)]
         [ToggleUI] _MoteFollowCamera("Follows The Camera", Float) = 1

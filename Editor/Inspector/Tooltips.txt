@@ -113,9 +113,14 @@ _MoteLeastSize: The smallest a mote is drawn, in thousandths of the screen's hei
 _MoteLowTierShare: The share of motes drawn on a quality level that thins scattered things. A mote layer (the Ambience Director, a Mote Box) writes it.
 _MoteNearFade: Nearer the camera than this, in metres, a mote is gone; it is whole at twice this. A mote layer (the Ambience Director, a Mote Box) writes it.
 _MotePush: How far a timed push of the wind benders (a heavy blow) shifts a mote near its centre, in metres at most. 0: motes ignore pushes.
+_MoteShapeCount: How many shapes the row holds. 0: round dots, and the texture is not read.
+_MoteShapes: A row of shapes, one square cell each, white on black. Each mote takes one of them. None: round dots.
 _MoteShare: The share of the motes drawn, spread evenly over the box.
 _MoteSize: The smallest and largest mote's width in metres. A mote layer (the Ambience Director, a Mote Box) writes it.
 _MoteSoftness: How soft a mote's edge is: 0 a dot with a soft rim, 1 a faint haze with a small core.
+_MoteTintHigh: The colour the motes are multiplied by at one end of their spread; each mote stands somewhere between the two, through no tint at the middle. White: no change.
+_MoteTintLow: The colour the motes are multiplied by at the other end of their spread. White: no change.
+_MoteTumble: How far a shaped mote turns over as it drifts, narrowing as it goes edge on. 0: it only faces the camera.
 _MoteWander: How far a mote wanders to and fro, in metres. A mote layer (the Ambience Director, a Mote Box) writes it.
 _MoteWanderRate: How many times a mote wanders for each of the wind's sways.
 _NormalMapOn: Uses a normal map to bend the light on the surface's detail.
