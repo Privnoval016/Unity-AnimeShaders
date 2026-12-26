@@ -202,6 +202,41 @@ namespace AnimeShaders.Tests
         }
 
         [Test]
+        public void AtNoStrength_NothingShows_AndAPropertyBlockRaisingItDoes()
+        {
+            MakeStage(withFeature: true);
+            _material.SetFloat(Ids.RimStrength, 0f);
+            AnimeMaterials.SetRimDepth(_material, true);
+            Assert.AreEqual(0, Count(Lifted()), "no strength");
+
+            var block = new MaterialPropertyBlock();
+            block.SetFloat(Ids.RimStrength, 1f);
+            _sphere.SetPropertyBlock(block);
+            Assert.Greater(Count(Lifted()), 0, "the block's strength reaches the vertex stage, so the rim draws");
+
+            bool[] Lifted()
+            {
+                Color[] on = _stage.Render();
+                AnimeMaterials.SetRimDepth(_material, false);
+                Color[] off = _stage.Render();
+                AnimeMaterials.SetRimDepth(_material, true);
+                var lifted = new bool[on.Length];
+                for (int i = 0; i < on.Length; i++)
+                    lifted[i] = on[i].g - off[i].g > Rim.g * 0.25f;
+                return lifted;
+            }
+        }
+
+        [Test]
+        public void TheVertexStage_AsksWhetherTheRimCanAddAnything()
+        {
+            string pass = PackSources.IncludeText(_material.shader, "AnimeRimPass.hlsl");
+            int vertex = pass.IndexOf("AnimeRimVaryings AnimeRimVertex", System.StringComparison.Ordinal);
+            int fragment = pass.IndexOf("AnimeRimFragment(", vertex, System.StringComparison.Ordinal);
+            StringAssert.Contains("positionCS = AnimeRimDraws() ?", pass.Substring(vertex, fragment - vertex), "a body with no strength shades no pixel");
+        }
+
+        [Test]
         public void AFadingBody_TakesNoRim()
         {
             MakeStage(withFeature: true);

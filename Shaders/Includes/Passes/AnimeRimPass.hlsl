@@ -36,6 +36,12 @@ struct AnimeRimVaryings
     UNITY_VERTEX_OUTPUT_STEREO
 };
 
+// Whether this body's rim can add anything: none with the switch off or no strength (a property block may raise it).
+bool AnimeRimDraws()
+{
+    return _RimDepth > 0.0 && _RimStrength * AnimeDirectorRimStrengthMultiplier() > 0.0;
+}
+
 AnimeRimVaryings AnimeRimVertex(AnimeRimAttributes input)
 {
     AnimeRimVaryings output = (AnimeRimVaryings)0;
@@ -45,7 +51,8 @@ AnimeRimVaryings AnimeRimVertex(AnimeRimAttributes input)
     output.uv = TRANSFORM_TEX(input.texcoord, _BaseMap);
     output.positionWS = TransformObjectToWorld(input.positionOS.xyz);
     output.normalWS = TransformObjectToWorldNormal(input.normalOS);
-    output.positionCS = AnimeFadeCull(TransformWorldToHClip(output.positionWS));
+    // With nothing to add, every vertex goes to one point outside the clip volume, so no pixel is shaded.
+    output.positionCS = AnimeRimDraws() ? AnimeFadeCull(TransformWorldToHClip(output.positionWS)) : float4(2.0, 2.0, 2.0, 1.0);
     ANIME_CLIP_COPY(input, output)
     return output;
 }
