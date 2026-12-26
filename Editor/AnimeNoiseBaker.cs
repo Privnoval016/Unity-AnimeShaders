@@ -15,7 +15,7 @@ namespace AnimeShaders.EditorTools
         #region Private Fields
 
         private const int ValueCells = 16;
-        private const int FbmCells = 8;
+        internal const int FbmCells = 8;
         private const int FbmOctaves = 4;
         private const int StoneCells = 8;
         private const float EdgeRange = 0.25f;

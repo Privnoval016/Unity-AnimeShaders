@@ -1361,6 +1361,26 @@ namespace AnimeShaders
             #endregion
         }
 
+        /** <summary>The wind's globals, published by <see cref="WorldWind" /> and read through <c>AnimeWind.hlsl</c>. All zero when never set: still air.</summary> */
+        public static class Wind
+        {
+            #region Properties
+
+            /** <summary>The name _AnimeWind.</summary> */
+            public const string AnimeWindName = "_AnimeWind";
+
+            /** <summary>The property id of _AnimeWind.</summary> */
+            public static readonly int AnimeWind = Shader.PropertyToID(AnimeWindName);
+
+            /** <summary>The name _AnimeWindMotion.</summary> */
+            public const string AnimeWindMotionName = "_AnimeWindMotion";
+
+            /** <summary>The property id of _AnimeWindMotion.</summary> */
+            public static readonly int AnimeWindMotion = Shader.PropertyToID(AnimeWindMotionName);
+
+            #endregion
+        }
+
         /** <summary>The material keywords the shaders declare.</summary> */
         public static class Keywords
         {

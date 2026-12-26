@@ -24,19 +24,7 @@ namespace AnimeShaders.Tests
         private MadeSky _made;
         private GameObject _sunObject;
         private WorldGlobals _world;
-        private Material _skyboxBefore;
-        private Light _sunBefore;
-        private Texture _reflectionBefore;
-        private AmbientMode _ambientModeBefore;
-        private Color _ambientSkyBefore;
-        private Color _ambientEquatorBefore;
-        private Color _ambientGroundBefore;
-        private DefaultReflectionMode _reflectionModeBefore;
-        private bool _fogBefore;
-        private FogMode _fogModeBefore;
-        private Color _fogColorBefore;
-        private float _fogStartBefore;
-        private float _fogEndBefore;
+        private SceneSkySettings _scene;
         private Material _sky;
         private Light _sun;
 
@@ -77,19 +65,7 @@ namespace AnimeShaders.Tests
         [SetUp]
         public void SetUp()
         {
-            _skyboxBefore = RenderSettings.skybox;
-            _sunBefore = RenderSettings.sun;
-            _reflectionBefore = RenderSettings.customReflectionTexture;
-            _ambientModeBefore = RenderSettings.ambientMode;
-            _ambientSkyBefore = RenderSettings.ambientSkyColor;
-            _ambientEquatorBefore = RenderSettings.ambientEquatorColor;
-            _ambientGroundBefore = RenderSettings.ambientGroundColor;
-            _reflectionModeBefore = RenderSettings.defaultReflectionMode;
-            _fogBefore = RenderSettings.fog;
-            _fogModeBefore = RenderSettings.fogMode;
-            _fogColorBefore = RenderSettings.fogColor;
-            _fogStartBefore = RenderSettings.fogStartDistance;
-            _fogEndBefore = RenderSettings.fogEndDistance;
+            _scene = new SceneSkySettings();
             _world = new WorldGlobals();
             _made = new MadeSky().Set("shade", new Color(0.5f, 0.6f, 0.7f)).Set("cloudCover", 0.5f).Set("cloudAltitude", 700f).Set("cloudShadowStrength", 0.3f)
                 .Set("haze", true).Set("hazeStart", 40f).Set("hazeDensity", 0.01f)
@@ -103,19 +79,7 @@ namespace AnimeShaders.Tests
         [TearDown]
         public void TearDown()
         {
-            RenderSettings.skybox = _skyboxBefore;
-            RenderSettings.sun = _sunBefore;
-            RenderSettings.customReflectionTexture = _reflectionBefore;
-            RenderSettings.ambientMode = _ambientModeBefore;
-            RenderSettings.ambientSkyColor = _ambientSkyBefore;
-            RenderSettings.ambientEquatorColor = _ambientEquatorBefore;
-            RenderSettings.ambientGroundColor = _ambientGroundBefore;
-            RenderSettings.defaultReflectionMode = _reflectionModeBefore;
-            RenderSettings.fog = _fogBefore;
-            RenderSettings.fogMode = _fogModeBefore;
-            RenderSettings.fogColor = _fogColorBefore;
-            RenderSettings.fogStartDistance = _fogStartBefore;
-            RenderSettings.fogEndDistance = _fogEndBefore;
+            _scene.Dispose();
             _world.Dispose();
             _made.Dispose();
             Object.DestroyImmediate(_sunObject);

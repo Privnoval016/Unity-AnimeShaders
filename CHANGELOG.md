@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.0 (Unreleased)
+
+- The wind: `WorldWind` (the one writer of `_AnimeWind` and `_AnimeWindMotion`), `WindSettings`, `WindMath`, gust holds
+  (`WindGust`) and `Shaders/Includes/Wind/AnimeWind.hlsl`. It blows the current sky preset's cloud wind's way on
+  unscaled time. No shader reads it yet. `SkyPresetApplier.Current`. Tests: `WindTests`, with a probe entry shader
+  compiling the include for every graphics API.
+
 ## 0.8.0 (2026-12-24)
 
 - An entry shader's own clip, `ANIME_CUSTOM_CLIP` (`Core/AnimeCustomClip.hlsl`): `void AnimeCustomClip(float2 uv1)`,

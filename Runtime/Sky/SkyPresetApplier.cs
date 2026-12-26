@@ -42,6 +42,9 @@ namespace AnimeShaders
 
         #region Properties
 
+        /** <summary>The applier whose sky the scene has (the one enabled last with a preset), or null.</summary> */
+        public static SkyPresetApplier Current => _current;
+
         /** <summary>The preset applied, or null for Authored.</summary> */
         public SkyPreset Preset => _preset;
 
