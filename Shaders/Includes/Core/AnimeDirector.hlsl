@@ -19,8 +19,8 @@
 //   _AnimeDirectorSkyTint          rgb: the sky's, its clouds' and the haze's colour multiplier MINUS 1 (linear)
 //
 //   _AnimeTierDrops                the features a quality tier drops, as the sum of their bits (AnimeTierDrop's values:
-//                                 1 the fresnel rim, 2 the second band, 4 the angel ring, 8 the extra lights; AnimeTiers
-//                                 sets it; never set, nothing is dropped). Read with float maths (exact for powers of
+//                                 1 the fresnel rim, 2 the second band, 4 the angel ring, 8 the extra lights, 16 part of
+//                                 the scattered grass; AnimeTiers sets it; never set, nothing is dropped). Read with float maths (exact for powers of
 //                                 two, on every API) in each feature's own branch: no variant, and the dropped
 //                                 feature's work is skipped. A new drop is a new enum value and a new line below.
 //                                 Screen-space features drop by leaving their renderer feature off a tier's renderer.
@@ -48,6 +48,7 @@ CBUFFER_END
 #define ANIME_TIER_DROPS_BAND2 ANIME_TIER_DROPS(2.0)
 #define ANIME_TIER_DROPS_RING ANIME_TIER_DROPS(4.0)
 #define ANIME_TIER_DROPS_EXTRA_LIGHTS ANIME_TIER_DROPS(8.0)
+#define ANIME_TIER_DROPS_SCATTER ANIME_TIER_DROPS(16.0)
 
 #if defined(ANIME_DIRECTOR_WORLD)
     #define ANIME_DIRECTOR_LIGHT_COLOR _AnimeDirectorWorldLightColor

@@ -13,7 +13,8 @@ namespace AnimeShaders
         FresnelRim = 1 << 0,
         SecondBand = 1 << 1,
         AngelRing = 1 << 2,
-        ExtraLights = 1 << 3
+        ExtraLights = 1 << 3,
+        ThinScatter = 1 << 4
     }
 
     /**

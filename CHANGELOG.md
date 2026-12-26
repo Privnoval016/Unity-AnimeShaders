@@ -6,6 +6,13 @@
   (`WindGust`) and `Shaders/Includes/Wind/AnimeWind.hlsl`. It blows the current sky preset's cloud wind's way on
   unscaled time. No shader reads it yet. `SkyPresetApplier.Current`. Tests: `WindTests`, with a probe entry shader
   compiling the include for every graphics API.
+- Grass: `Anime/Grass` (ForwardLit and DepthOnly, lit per vertex, the ground's colour at each blade's root, bending in
+  the wind, thinning with distance; `Includes/Foliage/AnimeGrass.hlsl`), `GrassSettings`, `GrassMeshBuilder` (seeded
+  blade tufts, one 28-byte-a-vertex mesh per chunk), `GrassField` (builds its chunks when switched on, no work each
+  frame), `GrassClearing` and `GrassMaterial`. The ground's field colour moved to `Includes/World/AnimeFieldColour.hlsl`,
+  shared with the grass (`AnimeFieldAtRoot`); the ground renders as before. The tier drop `ThinScatter`.
+  `AnimeCloudShadowLod` for vertex shaders, and `AnimeLitTone` / `AnimeShadeTone`; no shader that had them renders
+  differently. Tests: `GrassMeshTests`, `GrassFieldTests`, `GrassRenderTests`.
 
 ## 0.8.0 (2026-12-24)
 

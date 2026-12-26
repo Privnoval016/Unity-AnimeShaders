@@ -168,6 +168,18 @@ half3 AnimeRim(half3 normalWS, half3 viewDirectionWS, half litWeight)
 }
 #endif
 
+// The lit tone: the albedo, tinted by the light's colour as far as Light Colour Influence takes it.
+half3 AnimeLitTone(half3 albedo, half3 lightColor)
+{
+    return albedo * lerp(half3(1, 1, 1), lightColor, _LightInfluence);
+}
+
+// The shadow tone: the albedo times the material's, the sky's and the director's shade, plus a little ambient.
+half3 AnimeShadeTone(half3 albedo, half3 ambient)
+{
+    return albedo * (_ShadowTint.rgb * AnimeWorldShadeMultiplier() * AnimeDirectorShadowColorMultiplier() + ambient * _AmbientStrength);
+}
+
 // The finished colour of a surface (fog not applied). inputData needs positionWS, normalWS, viewDirectionWS,
 // shadowCoord and normalizedScreenSpaceUV.
 half3 AnimeShade(AnimeSurface surface, InputData inputData)
@@ -189,10 +201,10 @@ half3 AnimeShade(AnimeSurface surface, InputData inputData)
     litWeight = mainMatches ? litWeight : 0.0h;
 
     half3 lightColor = mainMatches ? mainLight.color * AnimeDirectorLightColorMultiplier() : half3(0, 0, 0);
-    half3 litTone = surface.albedo * lerp(half3(1, 1, 1), lightColor, _LightInfluence);
+    half3 litTone = AnimeLitTone(surface.albedo, lightColor);
 
     half3 ambient = AnimeDirectorAmbient(AnimeProbeAmbient()) * contact.y;
-    half3 shadowTone = surface.albedo * (_ShadowTint.rgb * AnimeWorldShadeMultiplier() * AnimeDirectorShadowColorMultiplier() + ambient * _AmbientStrength);
+    half3 shadowTone = AnimeShadeTone(surface.albedo, ambient);
 
 #if defined(ANIME_GROUP_BAND)
     if (ANIME_BAND2_ON && !ANIME_TIER_DROPS_BAND2)

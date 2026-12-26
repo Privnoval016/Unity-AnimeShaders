@@ -187,6 +187,20 @@ CBUFFER_START(UnityPerMaterial)
     float _DetailFadeStart;
     float _DetailFadeRange;
 #endif
+#if defined(ANIME_GROUP_GRASS)
+    half _GrassTipLight;
+    half _GrassShadeJitter;
+    half _GrassBend;
+    half _GrassSway;
+    half _GrassSwayRate;
+    float _GrassThinStart;
+    float _GrassThinEnd;
+    half _GrassShareKept;
+    half _GrassLowTierShare;
+    half _GrassFarWidth;
+    half _GrassFarHeight;
+    float _GrassNearDistance;
+#endif
 #if defined(ANIME_GROUP_FACE)
     half _FaceMapStrength;
     half _FaceShadowSoftness;

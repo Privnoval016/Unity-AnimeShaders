@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Text.RegularExpressions;
+using AnimeShaders.EditorTools;
 using UnityEditor;
 using UnityEngine;
 
@@ -30,10 +31,10 @@ namespace AnimeShaders.Tests
             return File.ReadAllText(AssetDatabase.GetAssetPath(shader));
         }
 
-        /** <summary>The folder holding the core includes, beside the shader.</summary> */
+        /** <summary>The folder holding the pack's includes, wherever in the shaders folder <paramref name="shader" /> is.</summary> */
         public static string IncludesFolder(Shader shader)
         {
-            return Path.Combine(Path.GetDirectoryName(AssetDatabase.GetAssetPath(shader)), "Includes");
+            return Path.Combine(ShaderDefaults.PackShadersFolder(), "Includes");
         }
 
         /** <summary>The path of an include by file name, wherever it sits under the includes folder.</summary> */

@@ -75,6 +75,18 @@ _FieldStoneMix: The share of stones that take the second colour pair.
 _FieldStoneShade: How much each stone's shade varies, up to this.
 _FieldStones: The field's stone map, packed from a Detail Set with Stones ticked: each stone gets its own shade.
 _FieldTile: The field detail's tile size in metres.
+_GrassBend: How far the wind leans a blade's tip, as a share of its height for each metre a second.
+_GrassFarHeight: The surviving blades' height at the far end, as a share of their own.
+_GrassFarWidth: How much wider the surviving tufts grow by the far end, to keep the field covered.
+_GrassLowTierShare: The share of tufts standing on a quality level that thins the grass. A Grass Field writes it.
+_GrassNearDistance: Nearer the camera than this, in metres, blades shrink a little.
+_GrassShadeJitter: How much each blade's shade differs from its neighbours'.
+_GrassShareKept: The share of tufts still standing in the far half of the thinning distances. A Grass Field writes it.
+_GrassSway: How much of that lean goes to and fro.
+_GrassSwayRate: How many sways a blade makes for each of the wind's.
+_GrassThinEnd: The distance from the camera, in metres, by which the grass has gone (0: it never thins). A Grass Field writes it.
+_GrassThinStart: The distance from the camera, in metres, past which tufts start to go. A Grass Field writes it from its settings.
+_GrassTipLight: How much lighter a blade is at its tip than at its root.
 _GroundCircle: The fighting circle: its centre x and z, its radius, and how much its edge wobbles.
 _HairOverEyes: The least the fringe covers the eyes: 0 the eyes show fully through, 1 hidden.
 _HairShadowBias: How much nearer the camera hair must be, in metres, to cast its shadow on the face.

@@ -16,7 +16,7 @@ namespace AnimeShaders.Tests
     {
         #region Private Fields
 
-        private static readonly string[] LitShaders = { "Anime/Character", "Anime/World", "Anime/Ground", AnimeShaderIds.FaceShader, AnimeShaderIds.HairShader, AnimeShaderIds.EyesShader };
+        private static readonly string[] LitShaders = { "Anime/Character", "Anime/World", "Anime/Ground", AnimeShaderIds.FaceShader, AnimeShaderIds.HairShader, AnimeShaderIds.EyesShader, AnimeShaderIds.GrassShader };
 
         #endregion
 
@@ -67,6 +67,7 @@ namespace AnimeShaders.Tests
         [TestCase(AnimeShaderIds.FaceShader)]
         [TestCase(AnimeShaderIds.HairShader)]
         [TestCase(AnimeShaderIds.EyesShader)]
+        [TestCase(AnimeShaderIds.GrassShader)]
         public void EveryVariableOfTheShadersGroups_IsOneOfItsProperties(string name)
         {
             Shader shader = Shader.Find(name);
@@ -81,6 +82,7 @@ namespace AnimeShaders.Tests
         [TestCase(AnimeShaderIds.FaceShader)]
         [TestCase(AnimeShaderIds.HairShader)]
         [TestCase(AnimeShaderIds.EyesShader)]
+        [TestCase(AnimeShaderIds.GrassShader)]
         public void EveryPropertyOfTheShader_BelongsToItsGroups_IsATexture_OrASwitch(string name)
         {
             Shader shader = Shader.Find(name);

@@ -46,6 +46,9 @@ namespace AnimeShaders
         /** <summary>The light mode of the eyes' pass over their fringe, drawn by <c>AnimeHairDepthFeature</c>.</summary> */
         public const string EyesOverHairLightMode = "AnimeEyesOverHair";
 
+        /** <summary>The grass shader's name.</summary> */
+        public const string GrassShader = "Anime/Grass";
+
         #endregion
 
         /** <summary>The head frame's per-renderer values (set through <see cref="AnimeBlocks" /> by <see cref="AnimeHeadFrame" />): world space.</summary> */
@@ -979,6 +982,78 @@ namespace AnimeShaders
 
             /** <summary>The property id of _OutlineBaseTint.</summary> */
             public static readonly int OutlineBaseTint = Shader.PropertyToID(OutlineBaseTintName);
+
+            /** <summary>The name _GrassTipLight.</summary> */
+            public const string GrassTipLightName = "_GrassTipLight";
+
+            /** <summary>The property id of _GrassTipLight.</summary> */
+            public static readonly int GrassTipLight = Shader.PropertyToID(GrassTipLightName);
+
+            /** <summary>The name _GrassShadeJitter.</summary> */
+            public const string GrassShadeJitterName = "_GrassShadeJitter";
+
+            /** <summary>The property id of _GrassShadeJitter.</summary> */
+            public static readonly int GrassShadeJitter = Shader.PropertyToID(GrassShadeJitterName);
+
+            /** <summary>The name _GrassBend.</summary> */
+            public const string GrassBendName = "_GrassBend";
+
+            /** <summary>The property id of _GrassBend.</summary> */
+            public static readonly int GrassBend = Shader.PropertyToID(GrassBendName);
+
+            /** <summary>The name _GrassSway.</summary> */
+            public const string GrassSwayName = "_GrassSway";
+
+            /** <summary>The property id of _GrassSway.</summary> */
+            public static readonly int GrassSway = Shader.PropertyToID(GrassSwayName);
+
+            /** <summary>The name _GrassSwayRate.</summary> */
+            public const string GrassSwayRateName = "_GrassSwayRate";
+
+            /** <summary>The property id of _GrassSwayRate.</summary> */
+            public static readonly int GrassSwayRate = Shader.PropertyToID(GrassSwayRateName);
+
+            /** <summary>The name _GrassThinStart.</summary> */
+            public const string GrassThinStartName = "_GrassThinStart";
+
+            /** <summary>The property id of _GrassThinStart.</summary> */
+            public static readonly int GrassThinStart = Shader.PropertyToID(GrassThinStartName);
+
+            /** <summary>The name _GrassThinEnd.</summary> */
+            public const string GrassThinEndName = "_GrassThinEnd";
+
+            /** <summary>The property id of _GrassThinEnd.</summary> */
+            public static readonly int GrassThinEnd = Shader.PropertyToID(GrassThinEndName);
+
+            /** <summary>The name _GrassShareKept.</summary> */
+            public const string GrassShareKeptName = "_GrassShareKept";
+
+            /** <summary>The property id of _GrassShareKept.</summary> */
+            public static readonly int GrassShareKept = Shader.PropertyToID(GrassShareKeptName);
+
+            /** <summary>The name _GrassLowTierShare.</summary> */
+            public const string GrassLowTierShareName = "_GrassLowTierShare";
+
+            /** <summary>The property id of _GrassLowTierShare.</summary> */
+            public static readonly int GrassLowTierShare = Shader.PropertyToID(GrassLowTierShareName);
+
+            /** <summary>The name _GrassFarWidth.</summary> */
+            public const string GrassFarWidthName = "_GrassFarWidth";
+
+            /** <summary>The property id of _GrassFarWidth.</summary> */
+            public static readonly int GrassFarWidth = Shader.PropertyToID(GrassFarWidthName);
+
+            /** <summary>The name _GrassFarHeight.</summary> */
+            public const string GrassFarHeightName = "_GrassFarHeight";
+
+            /** <summary>The property id of _GrassFarHeight.</summary> */
+            public static readonly int GrassFarHeight = Shader.PropertyToID(GrassFarHeightName);
+
+            /** <summary>The name _GrassNearDistance.</summary> */
+            public const string GrassNearDistanceName = "_GrassNearDistance";
+
+            /** <summary>The property id of _GrassNearDistance.</summary> */
+            public static readonly int GrassNearDistance = Shader.PropertyToID(GrassNearDistanceName);
 
             #endregion
         }

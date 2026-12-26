@@ -25,6 +25,7 @@ namespace AnimeShaders.Tests
             [AnimeShaderIds.CharacterShader] = 41943120,
             [AnimeShaderIds.EyesShader] = 10485776,
             [AnimeShaderIds.FaceShader] = 1310800,
+            [AnimeShaderIds.GrassShader] = 53,
             ["Anime/Ground"] = 327694,
             [AnimeShaderIds.HairShader] = 41943122,
             ["Anime/Sky"] = 8,

@@ -712,7 +712,8 @@ namespace AnimeShaders.Tests
         public void TheLayerReads_SitInBranches_WithNoDerivativeInside()
         {
             string text = PackSources.IncludeText(Shader.Find("Anime/Ground"), "AnimeGround.hlsl");
-            string read = Body(text, "AnimeGroundSample AnimeGroundRead(");
+            string field = PackSources.IncludeText(Shader.Find("Anime/Ground"), "AnimeFieldColour.hlsl");
+            string read = Body(field, "AnimeGroundSample AnimeGroundRead(");
             foreach (string derivative in new[] { "ddx(", "ddy(", "fwidth(", "SAMPLE_TEXTURE2D(" })
                 StringAssert.DoesNotContain(derivative, read, "a layer's reads take their gradients from outside the branch");
             string surface = Body(text, "void AnimeCustomSurface(");
@@ -722,7 +723,7 @@ namespace AnimeShaders.Tests
                 "each layer's branch holds its read and nothing else, so painting, steps and the tilt run outside");
             Assert.AreEqual(2, Regex.Matches(read, @"SAMPLE_TEXTURE2D_GRAD\(").Count, "at most two reads a layer");
             StringAssert.IsMatch(@"if \(readStones\)", read, "the stone read only while the layer varies stones");
-            string stone = Body(text, "half3 AnimeGroundStoneAt(");
+            string stone = Body(field, "half3 AnimeGroundStoneAt(");
             StringAssert.Contains("SAMPLE_TEXTURE2D_LOD(", stone, "the stone map read at its top level, no gradients");
             StringAssert.Contains("sampler_PointRepeat", text, "point-sampled, so stone values never blend");
         }
