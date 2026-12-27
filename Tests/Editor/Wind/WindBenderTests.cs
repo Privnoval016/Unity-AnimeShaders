@@ -269,6 +269,31 @@ namespace AnimeShaders.Tests
         }
 
         [Test]
+        public void APushWithARise_ComesOnFromNothing_ThenFadesAsOneWithout()
+        {
+            const float Rise = 0.4f;
+            WindBenders.Push(Vector3.zero, 1f, 1f, 1f, Rise);
+            WindBenders.Push(Vector3.zero, 1f, 1f, 1f);
+            int eased = WindBenders.BodySlots;
+            WindBenders.Write(0f);
+            Assert.AreEqual(0f, Strengths[eased].x, Tolerance, "nothing as it starts");
+            Assert.AreEqual(1f, Strengths[eased + 1].x, Tolerance, "one without a rise is whole at once");
+
+            float last = 0f;
+            for (int i = 0; i < 3; i++)
+            {
+                WindBenders.Write(Rise / 4f);
+                Assert.Greater(Strengths[eased].x, last, "coming on");
+                Assert.Less(Strengths[eased].x, Strengths[eased + 1].x, "not whole before its rise is over");
+                last = Strengths[eased].x;
+            }
+
+            WindBenders.Write(Rise / 2f);
+            Assert.AreEqual(Strengths[eased + 1].x, Strengths[eased].x, Tolerance, "past its rise, the same fade");
+            Assert.Greater(Strengths[eased].x, 0f);
+        }
+
+        [Test]
         public void APushOfNothing_IsIgnored()
         {
             WindBenders.Push(Vector3.zero, 0f, 1f, 1f);

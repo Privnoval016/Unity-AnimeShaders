@@ -48,12 +48,13 @@ namespace AnimeShaders
          * <paramref name="seconds" /> of the wind's unscaled time, fading from <paramref name="strength" /> (1 lays a
          * blade over, and more does no more) to nothing. With every push slot taken, the oldest is replaced. A radius,
          * strength or time of 0 or less does nothing.</summary>
+         * <param name="rise">The first of those seconds, over which it eases in; 0 starts it at its full strength.</param>
          */
-        public static void Push(Vector3 position, float radius, float strength, float seconds)
+        public static void Push(Vector3 position, float radius, float strength, float seconds, float rise = 0f)
         {
             if (radius <= 0f || strength <= 0f || seconds <= 0f)
                 return;
-            _pushes[FreeOrOldest()] = new TimedPush(position, radius, strength, seconds, ++_pushed);
+            _pushes[FreeOrOldest()] = new TimedPush(position, radius, strength, seconds, rise, ++_pushed);
         }
 
         #endregion
@@ -194,7 +195,7 @@ namespace AnimeShaders
                 if (push.Left <= 0f)
                     continue;
                 _places[BodySlots + i] = new Vector4(push.Position.x, push.Position.y, push.Position.z, push.Radius);
-                _strengths[BodySlots + i] = new Vector4(push.Strength * (push.Left / push.Seconds), push.Seconds - push.Left, 0f, 0f);
+                _strengths[BodySlots + i] = new Vector4(push.Now, push.Age, 0f, 0f);
             }
         }
 
@@ -211,15 +212,23 @@ namespace AnimeShaders
             public readonly float Radius;
             public readonly float Strength;
             public readonly float Seconds;
+            public readonly float Rise;
             public readonly long Order;
             public float Left;
 
-            public TimedPush(Vector3 position, float radius, float strength, float seconds, long order)
+            /** <summary>Seconds since it was made.</summary> */
+            public readonly float Age => Seconds - Left;
+
+            /** <summary>Its strength now: eased in over its rise, fading over its whole time.</summary> */
+            public readonly float Now => Strength * (Left / Seconds) * (Age < Rise ? Mathf.SmoothStep(0f, 1f, Age / Rise) : 1f);
+
+            public TimedPush(Vector3 position, float radius, float strength, float seconds, float rise, long order)
             {
                 Position = position;
                 Radius = radius;
                 Strength = strength;
                 Seconds = seconds;
+                Rise = rise;
                 Order = order;
                 Left = seconds;
             }

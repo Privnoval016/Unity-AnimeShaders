@@ -336,7 +336,7 @@ lights, contact shading or soft shadows, and receives no shadow under screen-spa
 unrotated and unscaled. Warm the three drawing passes and `BakeGround`.
 
 **Parting round bodies.** A **`WindBender`** (radius, centre offset) on anything that walks, and `WindBenders.Push`
-(position, radius, strength, seconds) for a blow, bend blade tips away from them and a little down; roots stay put, and
+(position, radius, strength, seconds and, if it should come on over a moment, a rise) for a blow, bend blade tips away from them and a little down; roots stay put, and
 grass more than 0.3 m under or over a sphere is left alone. A `WorldWind` in the scene publishes them once a step, so
 without one nothing parts. 16 slots: 12 bodies (the nearest the main camera when there are more) and 4 pushes (the
 oldest replaced; they fade on unscaled time). No keyword: the vertex shader loops only over the slots in use.

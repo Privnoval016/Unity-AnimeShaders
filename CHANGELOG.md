@@ -33,7 +33,7 @@
 - `AmbienceRenderers` lists every renderer the ambience makes. A second `WorldWind` or `AmbienceDirector` that goes hands
   back to the one before it.
 - A hush quietens smoke and light shafts (`_AnimeAmbience` z and w; never to nothing). Timed `WindBenders.Push`es puff
-  nearby motes away (`_MotePush`); the published push strength's y is its age.
+  nearby motes away (`_MotePush`); the published push strength's y is its age. A push may ease in over a rise (0: whole at once).
 - The depth-edge rim draws no pixel at no strength (its vertices are collapsed), so a pass can stay on until a property
   block raises it. Tests: `DepthRimTests`.
 
