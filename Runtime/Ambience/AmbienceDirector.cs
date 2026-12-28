@@ -65,7 +65,7 @@ namespace AnimeShaders
 
         private void LateUpdate()
         {
-            Tick(WindMath.Step(Time.captureDeltaTime, Time.unscaledDeltaTime, Time.maximumDeltaTime));
+            Tick(WindMath.FrameStep);
         }
 
         private void OnDisable()
@@ -82,7 +82,7 @@ namespace AnimeShaders
 
         #region Public API
 
-        /** <summary>Takes every layer down and builds it again, after an edit to a row's material.</summary> */
+        /** <summary>Takes every layer down and builds it again.</summary> */
         public void Rebuild()
         {
             Clear();

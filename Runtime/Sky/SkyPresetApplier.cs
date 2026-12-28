@@ -108,6 +108,28 @@ namespace AnimeShaders
 
         #endregion
 
+        #region Public API
+
+        /**
+         * <summary>Sets <paramref name="preset" /> in place of the one applied (null: Authored): at once if switched on,
+         * else for when it is. Where another applier has the sky, this only keeps the preset, and that one keeps the
+         * sky.</summary>
+         */
+        public void Use(SkyPreset preset)
+        {
+            if (_current != null && _current != this)
+            {
+                _preset = preset;
+                return;
+            }
+            bool on = enabled;
+            enabled = false;
+            _preset = preset;
+            enabled = on;
+        }
+
+        #endregion
+
         #region Helpers
 
         /** <summary>Makes the preset's light the scene's base light, in place of any before it.</summary> */

@@ -46,6 +46,9 @@ namespace AnimeShaders
         /** <summary>The light mode of the eyes' pass over their fringe, drawn by <c>AnimeHairDepthFeature</c>.</summary> */
         public const string EyesOverHairLightMode = "AnimeEyesOverHair";
 
+        /** <summary>The ground shader's name.</summary> */
+        public const string GroundShader = "Anime/Ground";
+
         /** <summary>The grass shader's name.</summary> */
         public const string GrassShader = "Anime/Grass";
 

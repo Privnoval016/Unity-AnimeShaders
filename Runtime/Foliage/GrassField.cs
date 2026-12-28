@@ -9,10 +9,10 @@ namespace AnimeShaders
      * <summary>A field of grass over the ground: chunks of seeded blade tufts built when it is switched on (in the Editor
      * too) and taken down when it is switched off. Before each camera draws, a chunk is left drawing only the tufts that
      * can stand at its distance, which allocates nothing. The chunks are hidden,
-     * never saved, in this object's scene, standing in world space at this object's height (so this object's scale and
+     * never saved, in this object's scene and on its layer, standing in world space at this object's height (so this object's scale and
      * turn never reach them, and the heights the mesh holds at half precision stay small).<para>It builds again a moment
      * after anything it reads changes in the Editor (its fields, its object moved, a clearing, the settings, the ground
-     * material); after reimporting one of the ground's textures, press Rebuild.</para> Its colour is the
+     * material, the template material); after reimporting one of the ground's textures, press Rebuild.</para> Its colour is the
      * ground's: the runtime material is the settings' template with the ground material's values copied over it, and the
      * ground's answer at each tuft is baked into a small map as it builds.</summary>
      */
@@ -31,7 +31,7 @@ namespace AnimeShaders
         [Tooltip("The field's size across x and z in metres, centred on this object.")]
         [SerializeField] private Vector2 size = new(40f, 40f);
 
-        [Tooltip("The layers the ground is on: each tuft stands where a ray down meets them, and none grows where it meets nothing. Nothing: flat at this object's height.")]
+        [Tooltip("The layers the ground is on: each tuft stands where a ray down meets them, and none grows where it meets nothing. The ray looks 50 m above and below this object. Nothing: flat at this object's height.")]
         [SerializeField] private LayerMask groundLayers;
 
         [Tooltip("Optional: a readable texture over the field whose red channel scales how much grows (black: none). None: everywhere.")]
@@ -43,15 +43,15 @@ namespace AnimeShaders
 
         private static readonly List<GrassField> _fields = new();
 
-        private const float RayHeight = 50f;
-        private const float RayLength = 100f;
+        /** <summary>Metres above and below the field's own height the ground is looked for.</summary> */
+        private const float GroundReach = 50f;
 
         private bool _buildAsked;
         private readonly List<GrassChunk> _chunks = new();
         private Material _material;
         private GrassGroundMap _ground;
 #if UNITY_EDITOR
-        private int _groundEdits;
+        private int _materialEdits;
 #endif
 
         #endregion
@@ -63,6 +63,22 @@ namespace AnimeShaders
 
         /** <summary>How many chunks are built.</summary> */
         public int ChunkCount => _chunks.Count;
+
+        /** <summary>How many tufts it holds, drawn or not, and the bytes of their meshes: both grow with the field's area, not with what is in view.</summary> */
+        internal (int tufts, long bytes) Held
+        {
+            get
+            {
+                int tufts = 0;
+                long bytes = 0;
+                foreach (GrassChunk chunk in _chunks)
+                {
+                    tufts += chunk.Tufts;
+                    bytes += chunk.Bytes;
+                }
+                return (tufts, bytes);
+            }
+        }
 
         /** <summary>The baked ground map, or null where nothing was baked (the grass then asks the ground at every vertex).</summary> */
         internal RenderTexture GroundMap => _ground?.Texture;
@@ -144,7 +160,7 @@ namespace AnimeShaders
             _material.CopyMatchingPropertiesFromMaterial(groundMaterial);
             _material.SetFloat(AnimeShaderIds.MaterialProperties.GrassBaked, 0f);
 #if UNITY_EDITOR
-            _groundEdits = UnityEditor.EditorUtility.GetDirtyCount(groundMaterial);
+            _materialEdits = MaterialEdits();
 #endif
             GrassMaterial.ApplySettings(_material, settings);
 
@@ -202,7 +218,7 @@ namespace AnimeShaders
             if (camera.cameraType == CameraType.Preview || camera.scene.IsValid() && camera.scene != gameObject.scene)
                 return;
 #if UNITY_EDITOR
-            BuildAfterGroundEdits();
+            BuildAfterMaterialEdits();
 #endif
             if (_ground != null && !_ground.Texture.IsCreated())
                 _ground.Bake();
@@ -214,15 +230,21 @@ namespace AnimeShaders
         #region Helpers
 
 #if UNITY_EDITOR
-        private void BuildAfterGroundEdits()
+        /** <summary>Asks for a build once the ground or the template has been edited since the last: the field draws with a copy of both.</summary> */
+        internal void BuildAfterMaterialEdits()
         {
-            if (groundMaterial == null)
+            if (_material == null || groundMaterial == null || settings == null || settings.TemplateMaterial == null)
                 return;
-            int edits = UnityEditor.EditorUtility.GetDirtyCount(groundMaterial);
-            if (edits == _groundEdits)
+            int edits = MaterialEdits();
+            if (edits == _materialEdits)
                 return;
-            _groundEdits = edits;
+            _materialEdits = edits;
             RequestBuild();
+        }
+
+        private int MaterialEdits()
+        {
+            return UnityEditor.EditorUtility.GetDirtyCount(groundMaterial) + UnityEditor.EditorUtility.GetDirtyCount(settings.TemplateMaterial);
         }
 #endif
 
@@ -263,7 +285,7 @@ namespace AnimeShaders
 
         private void AddChunk(Mesh mesh, GrassTufts tufts, Vector3 corner)
         {
-            var chunk = new GameObject(mesh.name) { hideFlags = HideFlags.HideAndDontSave };
+            var chunk = new GameObject(mesh.name) { hideFlags = HideFlags.HideAndDontSave, layer = gameObject.layer };
             SceneManager.MoveGameObjectToScene(chunk, gameObject.scene);
             chunk.transform.SetPositionAndRotation(corner, Quaternion.identity);
             chunk.AddComponent<MeshFilter>().sharedMesh = mesh;
@@ -329,7 +351,7 @@ namespace AnimeShaders
                     _height = _flat;
                     return;
                 }
-                _hit = Physics.Raycast(new Vector3(world.x, _flat + RayHeight, world.y), Vector3.down, out RaycastHit hit, RayLength, _layers, QueryTriggerInteraction.Ignore);
+                _hit = Physics.Raycast(new Vector3(world.x, _flat + GroundReach, world.y), Vector3.down, out RaycastHit hit, GroundReach * 2f, _layers, QueryTriggerInteraction.Ignore);
                 _height = _hit ? hit.point.y : _flat;
             }
         }

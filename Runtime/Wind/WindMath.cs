@@ -1,4 +1,5 @@
 using System;
+using UnityEngine;
 
 namespace AnimeShaders
 {
@@ -9,6 +10,9 @@ namespace AnimeShaders
 
         /** <summary>How many gust sizes the gust noise (the pack noise's G channel) spans before it repeats.</summary> */
         public const int GustCells = 8;
+
+        /** <summary>The <see cref="Step" /> of the frame now playing: what the wind and all that drifts in it move on by.</summary> */
+        public static float FrameStep => Step(Time.captureDeltaTime, Time.unscaledDeltaTime, Time.maximumDeltaTime);
 
         #endregion
 

@@ -6,12 +6,12 @@
   (`WindGust`) and `Shaders/Includes/Wind/AnimeWind.hlsl`. It blows the current sky preset's cloud wind's way on
   unscaled time. `SkyPresetApplier.Current`. Tests: `WindTests`, with a probe entry shader
   compiling the include for every graphics API.
-- Grass: `Anime/Grass` (ForwardLit and DepthOnly, lit per vertex, the ground's colour at each blade's root, bending in
+- Grass: `Anime/Grass` (ForwardLit, DepthOnly and DepthNormals, lit per vertex, the ground's colour at each blade's root, bending in
   the wind, thinning with distance; `Includes/Foliage/AnimeGrass.hlsl`), `GrassSettings`, `GrassMeshBuilder` (seeded
   blade tufts ordered by their own random, one 32-byte-a-vertex mesh per chunk), `GrassField` (builds its chunks when
   switched on; bakes the ground's colour and growth once, a texel a tuft, by the `BakeGround` pass and `GrassGroundMap`;
   before each camera draws only the tufts that can stand at a chunk's distance and tier, `GrassStanding`; builds again
-  as its ground material is edited), `GrassClearing` and `GrassMaterial`. The ground's field colour moved to `Includes/World/AnimeFieldColour.hlsl`,
+  as its ground or template material is edited; chunks on its own layer), `GrassClearing` and `GrassMaterial`. The ground's field colour moved to `Includes/World/AnimeFieldColour.hlsl`,
   shared with the grass (`AnimeFieldAtRoot`); the ground renders as before. The tier drop `ThinScatter`.
   `AnimeCloudShadowLod` for vertex shaders, and `AnimeLitTone` / `AnimeShadeTone`; no shader that had them renders
   differently. Tests: `GrassMeshTests`, `GrassFieldTests`, `GrassStandingTests`, `GrassRenderTests`.
@@ -33,7 +33,9 @@
 - `AmbienceRenderers` lists every renderer the ambience makes. A second `WorldWind` or `AmbienceDirector` that goes hands
   back to the one before it.
 - A hush quietens smoke and light shafts (`_AnimeAmbience` z and w; never to nothing). Timed `WindBenders.Push`es puff
-  nearby motes away (`_MotePush`); the published push strength's y is its age. A push may ease in over a rise (0: whole at once).
+  nearby motes away (`_MotePush`); the published push strength's y is how long its spot has been pushed. A push may ease in
+  over a rise (0: whole at once), and one on the spot of a live push renews it. `WorldWind.Steady`, `WindMath.FrameStep`,
+  `SkyPresetApplier.Use`.
 - The depth-edge rim draws no pixel at no strength (its vertices are collapsed), so a pass can stay on until a property
   block raises it. Tests: `DepthRimTests`.
 

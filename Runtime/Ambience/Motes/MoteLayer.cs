@@ -62,7 +62,7 @@ namespace AnimeShaders
             _row = row;
             if (!followsCamera)
                 mesh.bounds = new Bounds(Vector3.zero, row.BoxSize + Vector3.one * (2f * (row.Wander + row.SizeRange.y + row.Material.GetFloat(Ids.MotePush))));
-            _drawn = new HiddenRenderer(owner, mesh, row.Material, " (motes)");
+            _drawn = new HiddenRenderer(owner, mesh, row.Material);
             _block.SetFloat(Ids.MoteFollowCamera, followsCamera ? 1f : 0f);
             _block.SetVector(Ids.MoteBox, new Vector4(row.BoxSize.x, row.BoxSize.y, row.BoxSize.z, row.Ahead));
             _block.SetVector(Ids.MoteSize, row.SizeRange);

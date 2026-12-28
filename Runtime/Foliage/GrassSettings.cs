@@ -61,17 +61,6 @@ namespace AnimeShaders
 
         #endregion
 
-#if UNITY_EDITOR
-        #region MonoBehaviour Callbacks
-
-        private void OnValidate()
-        {
-            GrassField.RebuildAll();
-        }
-
-        #endregion
-#endif
-
         #region Properties
 
         /** <summary>The material a field copies, or null.</summary> */
@@ -114,6 +103,17 @@ namespace AnimeShaders
         public int Seed => seed;
 
         #endregion
+
+#if UNITY_EDITOR
+        #region MonoBehaviour Callbacks
+
+        private void OnValidate()
+        {
+            GrassField.RebuildAll();
+        }
+
+        #endregion
+#endif
 
         #region Public API
 

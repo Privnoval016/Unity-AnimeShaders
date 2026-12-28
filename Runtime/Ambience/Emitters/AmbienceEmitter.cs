@@ -72,7 +72,7 @@ namespace AnimeShaders
         /** <summary>Moves it on by this frame's step.</summary> */
         internal void Tick()
         {
-            Advance(WindMath.Step(Time.captureDeltaTime, Time.unscaledDeltaTime, Time.maximumDeltaTime));
+            Advance(WindMath.FrameStep);
         }
 
         /** <summary>Moves it on by <paramref name="seconds" />, allocating nothing.</summary> */

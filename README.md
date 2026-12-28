@@ -5,9 +5,9 @@ two-tone look in the manner of modern anime games, outlines that hold up on two-
 as the head turns, and a light director so a project can set a mood per scene and relight a single shot. Everything is
 tuned through its own material inspector with look presets, with nothing needing code.
 
-**Status: in construction (0.6.0).** The lit core, the character, face, hair and eye shaders, the depth-edge rim, the
+**Status: in construction (0.9.0).** The lit core, the character, face, hair and eye shaders, the depth-edge rim, the
 world, ground and sky shaders, sky presets with clouds, ridges and haze, detail sets, the light director, the material inspector,
-look presets, quality tiers and the shader warm-up are written; the foliage shader arrives next, proved before it ships.
+look presets, quality tiers and the shader warm-up are written, with grass, the wind and the ambience (motes, smoke, light shafts).
 
 - **Requires:** Unity 6, URP 17, the Forward or Forward+ renderer with depth priming off. Deferred is not supported
   (it would draw the line but not the body), and depth priming would test the line against the body's primed depth and
@@ -37,7 +37,7 @@ normals, smoothed so hard edges don't crack the line. Those normals are baked on
 leaving the tangents free for normal maps. Width follows the camera's distance and field of view, can be painted per
 vertex, and has a global multiplier.
 
-## What exists now (0.6.0)
+## What exists now (0.9.0)
 
 | File | What it is |
 |---|---|
@@ -79,14 +79,14 @@ vertex, and has a global multiplier.
 | `Shaders/Foliage/AnimeGrass.shader`; `Shaders/Includes/Foliage/AnimeGrass.hlsl` | `Anime/Grass` (below): ForwardLit, DepthOnly, DepthNormals and the field's BakeGround, lit per vertex; the include holds the thinning, growth and bending the passes share |
 | `Runtime/Wind/`; `Shaders/Includes/Wind/AnimeWind.hlsl`; `Editor/Wind/` | The wind (below): `WorldWind` (the one writer of the wind's globals), `WindSettings` (the asset), `WindGust` (a hold scaling the gusts), `WindMath` (the step, the wraps, the gust field's period); the include shaders read it through; the two inspectors' warnings; `WindBender` (a body that parts grass) and `WindBenders` (the registry: 12 body slots, 4 push slots), read through `Includes/Wind/AnimeWindBenders.hlsl` |
 | `Shaders/Ambience/AnimeMotes.shader`; `Shaders/Includes/Ambience/AnimeMotes.hlsl` | `Anime/Motes` (below): drifting dust or faint glowing points in a box round the camera, one unlit-or-lit transparent pass |
-| `Runtime/Ambience/` | `MoteMeshBuilder` (N seeded quads, 24 bytes a vertex), `MoteRow` (a layer as data), `MoteLayer` and `MoteLayers` (drawn rows), `AmbienceEmitter` (the base of `MoteBox`, `SmokeSource` and `LightShaft`: hidden renderers built on enable, moved on unscaled time), `RibbonMeshBuilder`, `AmbienceProfile` (mote rows and per-sky rows), `AmbienceArea` (another profile inside a box), `AmbienceDirector` (a renderer a row, the wind, sky and holds applied), `AmbienceHold` (quietens it until disposed), `AmbienceRenderers` (every renderer all of these make, for whatever must hide them from a camera) |
+| `Runtime/Ambience/` | `Motes/`: `MoteMeshBuilder` (N seeded quads, 24 bytes a vertex), `MoteRow` (a layer as data), `MoteLayer` and `MoteLayers` (drawn rows), `MoteBox`. `Emitters/`: `AmbienceEmitter` (the base of `MoteBox`, `SmokeSource` and `LightShaft`: hidden renderers built on enable, moved on unscaled time), `HiddenRenderer` (one of them: its own mesh, the shared material itself), `RibbonMeshBuilder`. `Places/`: `AmbienceProfile` (mote rows and per-sky rows), `AmbienceArea` (another profile inside a box). Beside them `AmbienceDirector` (a renderer a row, the wind, sky and holds applied), `AmbienceHold` (quietens it until disposed), `AmbienceRenderers` (every renderer all of these make, for whatever must hide them from a camera) |
 | `Shaders/Ambience/AnimeSmoke.shader`; `Shaders/Includes/Ambience/AnimeSmoke.hlsl` | `Anime/Smoke` (below): a two-tone ribbon of smoke |
 | `Shaders/Ambience/AnimeLightShaft.shader`; `Shaders/Includes/Ambience/AnimeLightShaft.hlsl` | `Anime/Light Shaft` (below): a soft shaft of sunlight |
 | `Shaders/Includes/Ambience/AnimeAmbienceCommon.hlsl` | What motes, smoke and shafts share: the ambience's globals, the light on a speck, its fog, the scene's depth |
 | `Runtime/EnabledStack.cs`, `Runtime/MadeObject.cs` | Which of several switched-on instances acts (the wind, the ambience); destroying what the pack made, in play or not |
 | `Runtime/AreaBox.cs` | Whether a point is in an area's box, shared by `LightArea` and `AmbienceArea` |
 | `Editor/Ambience/` | The ambience inspectors and their warnings |
-| `Runtime/Foliage/` | The grass's data and meshes: `GrassSettings` (the asset: template material, tufts, blades, chunk size, thinning, seed; `ChunkCeiling` for a chunk's tufts and memory) and `GrassMeshBuilder` (one chunk, a `GrassBuild`, to one seeded mesh of blade tufts in the order of their own random, never saved; its vertex layout, 32 bytes with no normal, is in its doc comment), `GrassStanding` and `GrassChunk` (which tufts a chunk draws at a distance), `GrassGroundMap` (the baked ground), `GrassField` (a field over the ground, centred on its object: its chunks built when it is switched on, in the Editor too, hidden and never saved, drawn with a copy of the settings' template carrying the ground material's values; ground height by a ray down against chosen layers; an optional readable density mask), `GrassClearing` (a disc or box with a soft edge where no grass grows) and `GrassMaterial` (the settings' thinning written to the material); inspectors in `Editor/Foliage/` warn of a missing or wrong template or ground and show a chunk's tufts and memory |
+| `Runtime/Foliage/` | The grass's data and meshes: `GrassSettings` (the asset: template material, tufts, blades, chunk size, thinning, seed; `ChunkCeiling` for a chunk's tufts and memory) and `GrassMeshBuilder` (one chunk, a `GrassBuild`, to one seeded mesh of blade tufts in the order of their own random, never saved, with its `GrassTufts`: what each is, for thinning; its vertex layout, 32 bytes with no normal, is in its doc comment), `GrassStanding` and `GrassChunk` (which tufts a chunk draws at a distance), `GrassGroundMap` (the baked ground), `GrassField` (a field over the ground, centred on its object: its chunks built when it is switched on, in the Editor too, hidden and never saved, drawn with a copy of the settings' template carrying the ground material's values; ground height by a ray down against chosen layers; an optional readable density mask), `GrassClearing` (a disc or box with a soft edge where no grass grows) and `GrassMaterial` (the settings' thinning written to the material); inspectors in `Editor/Foliage/` warn of a missing or wrong template or ground and show a chunk's tufts and memory |
 | `Runtime/Sky/` | `SkyPreset`, `SkyState` (everything a preset sets, held once), `SkyRidge`, `SkyApply` (the one writer), `SkyPresetApplier`, and the shipped presets in `Presets/` (Day with its light, `DayLight`) |
 | `Editor/Inspector/` | The material inspector for every pack shader (`AnimeShaderGUI`, below): the layout read from the shader (`InspectorLayout`, the four markers in `LayoutDecorators`), section bars (`SectionBar`), the look row (`LookRow`), the ramp and lit ball (`RampPreview`, `MaterialPreview`), the warnings under a setting (`InspectorWarnings`), the tooltips (`Tooltips`, `Tooltips.txt`) |
 | `Editor/Looks/` | Looks in the Editor (`AnimeLooks`: Extract, Update, Apply, Revert, what differs, the link a material follows) and a look's own inspector |
@@ -330,16 +330,21 @@ the `BakeGround` pass), so a standing vertex reads that texel, the gust while th
 cloud noise twice; the depth passes read the texel and the gust. Before each camera draws, each chunk draws only the
 tufts that can stand at its distance and tier (tufts are ordered by their own random, so those are a leading run), and a
 chunk past the thinning is not drawn. The map is baked again if the device loses it and when the field rebuilds, which
-an edit to the ground material in the Editor causes; after reimporting a ground texture press Rebuild. A mesh drawn
+an edit to the ground or the template material in the Editor causes; after reimporting a ground texture press Rebuild. A mesh drawn
 with a material nothing baked asks the ground at every vertex, as before. It casts no shadow, takes no additional
 lights, contact shading or soft shadows, and receives no shadow under screen-space shadows. Chunks must stand
 unrotated and unscaled. Warm the three drawing passes and `BakeGround`.
+The whole field is built and held whatever is in view and whatever the tier: a tier that thins it draws fewer tufts, never
+builds fewer. The inspector shows what a field holds; cover a large place with several. The ground is looked for 50 m above
+and below the field.
 
 **Parting round bodies.** A **`WindBender`** (radius, centre offset) on anything that walks, and `WindBenders.Push`
 (position, radius, strength, seconds and, if it should come on over a moment, a rise) for a blow, bend blade tips away from them and a little down; roots stay put, and
 grass more than 0.3 m under or over a sphere is left alone. A `WorldWind` in the scene publishes them once a step, so
-without one nothing parts. 16 slots: 12 bodies (the nearest the main camera when there are more) and 4 pushes (the
-oldest replaced; they fade on unscaled time). No keyword: the vertex shader loops only over the slots in use.
+without one nothing parts. 16 slots: 12 bodies (the nearest the main camera when there are more) and 4 pushes (they
+fade on unscaled time). A push within half the radius of one still alive renews that one, from the level it is at and never
+weaker, smaller or shorter, so a flurry on one spot takes one slot and, with a rise, never jumps; elsewhere, with every slot taken, the oldest is
+replaced. No keyword: the vertex shader loops only over the slots in use.
 
 ### Motes
 
@@ -353,7 +358,7 @@ light shafts'. Holds scale all four and the gusts; sky rows scale motes, glow an
 below the director's **Smoke When Hushed** and **Shaft When Hushed**, and keep moving.
 A timed `WindBenders.Push` (not a body) shifts motes near it away by up to **Pushed By Blows**, easing in and out.
 `AmbienceHold.Push(level, easeSeconds)` quietens all of it until disposed: the lowest hold wins, eased on unscaled
-time. After an edit to a row's material, press **Rebuild** on the director. Switched off, the director draws nothing
+time. Layers draw with the row's own material, so an edit to it shows at once. Switched off, the director draws nothing
 and clears the globals; only the one enabled last draws, and once it goes the one before it takes over. To hide the
 ambience from a camera, read **`AmbienceRenderers`** (`All`, `Made`): it lists every renderer motes, smoke and shafts make. Motes repeat every box round whatever camera draws them, drift in the `WorldWind` on its unscaled time (no
 wind: they hang still) and wander in whole multiples of its sway rate. They fade near the lens, at the box's faces and
@@ -365,16 +370,16 @@ Row** how many it holds: each mote takes one, from a few pixels across up (small
 reads no texture. **Tumble** turns and narrows them with the wind's sway; the two **Tints** spread the motes' colours
 between them, through none. A shape covers less than a dot, so give it a larger size. One draw a row; a `ThinScatter`
 tier draws each row's low-tier share. They are not in the depth or
-motion textures and sort with other transparents by the origin. After editing a row's material, change the field or Rebuild.
+motion textures and sort with other transparents by the origin.
 
 ### Motes in a place
 
 A **`MoteBox`** holds one `MoteRow` in a fixed box at its object (dust in a room), or, given a `LightShaft`, in the middle
-of that shaft as the sun moves it.
+of that shaft as the sun moves it, and gone while the shaft is switched off.
 
 ### Smoke
 
-A **`SmokeSource`** with an `Anime/Smoke` material: height, foot and top width, strands, rise speed, seed on the
+A **`SmokeSource`** with an `Anime/Smoke` material: height, foot and top width, strands, rise speed, the farthest it leans, seed on the
 component; tones, break-up, curl, lean and fades on the material. It rises on unscaled time and leans in the
 `WorldWind`. It always rises along the world's up. Per pixel two noise reads and one depth read (**Depth Fade** 0 reads
 none); strands are drawn over each other, so each one adds a layer. No quality tier thins it. A hush quietens it.

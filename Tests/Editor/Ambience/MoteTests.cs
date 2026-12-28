@@ -384,12 +384,12 @@ namespace AnimeShaders.Tests
             var layers = new MoteLayers(new[] { new MoteRow(_material, 5, Vector3.one * Box), new MoteRow(_material, 0, Vector3.one), new MoteRow(null, 5, Vector3.one) }, owner);
             Assert.AreEqual(1, layers.Renderers.Count, "no motes, no material: no layer");
             Renderer renderer = layers.Renderers[0];
-            Material material = renderer.sharedMaterial;
-            Assert.AreNotSame(_material, material);
+            Assert.AreSame(_material, renderer.sharedMaterial, "the row's own material, so an edit to it shows");
             Assert.AreEqual(HideFlags.HideAndDontSave, renderer.gameObject.hideFlags);
             layers.Dispose();
             Assert.IsEmpty(layers.Renderers);
-            Assert.IsTrue(renderer == null && material == null, "what it made is destroyed");
+            Assert.IsTrue(renderer == null, "what it made is destroyed");
+            Assert.IsTrue(_material != null, "and the shared material is not");
         }
 
         [TestCase(true)]
@@ -425,6 +425,27 @@ namespace AnimeShaders.Tests
             layers.Renderers[1].GetPropertyBlock(block);
             Assert.AreEqual(Vector4.zero, block.GetVector(Ids.MoteDrift), "a row with no drift share stays");
             Assert.That(() => layers.Drift(wind), Allocating.AllocatingGCMemory(Is.Not));
+        }
+
+        [Test]
+        public void ABoxOfMotes_DriftsWithTheWind_AsItIsMovedOn()
+        {
+            WorldWind wind = Wind();
+            var holder = new GameObject("Box");
+            _made.Add(holder);
+            holder.SetActive(false);
+            var box = holder.AddComponent<MoteBox>();
+            SerializedFields.Set(box, "motes.material", property => property.objectReferenceValue = _material);
+            SerializedFields.Set(box, "motes.driftShare", property => property.floatValue = 1f);
+            holder.SetActive(true);
+            box.Build();
+            var block = new MaterialPropertyBlock();
+            box.Renderers[0].GetPropertyBlock(block);
+            Vector4 still = block.GetVector(Ids.MoteDrift);
+            wind.Tick(0.1f);
+            box.Advance(0.1f);
+            box.Renderers[0].GetPropertyBlock(block);
+            Assert.AreNotEqual(still, block.GetVector(Ids.MoteDrift));
         }
 
         private WorldWind Wind()

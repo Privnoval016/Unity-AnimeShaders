@@ -15,10 +15,10 @@ namespace AnimeShaders
         [Tooltip("How many motes fill the box. 0: none.")]
         [SerializeField] [Range(0, 4000)] private int count = 140;
 
-        [Tooltip("The box's size across x, y and z, in metres. It follows the camera, and the motes repeat every box.")]
+        [Tooltip("The box's size across x, y and z, in metres. A profile's row follows the camera and repeats every box; a Mote Box's stands still.")]
         [SerializeField] private Vector3 boxSize = new(16f, 6f, 16f);
 
-        [Tooltip("How far ahead of the camera, along its view, the box's middle stands, in metres.")]
+        [Tooltip("How far ahead of the camera, along its view, the middle of a profile's box stands, in metres. A Mote Box does not use it.")]
         [SerializeField] [Range(0f, 30f)] private float ahead = 5f;
 
         [Tooltip("The smallest and largest mote's width, in metres, its soft edge included.")]

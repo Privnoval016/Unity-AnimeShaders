@@ -35,6 +35,9 @@ namespace AnimeShaders
 
         #region Properties
 
+        /** <summary>The steady wind blowing now across x and z, in metres a second, its gusts left out; zero with none.</summary> */
+        public static Vector2 Steady => Current != null && Current.settings != null ? Current.Direction() * Current.settings.Strength : Vector2.zero;
+
         /** <summary>The wind that writes, or null.</summary> */
         internal static WorldWind Current => _enabled.Current;
 
@@ -52,7 +55,7 @@ namespace AnimeShaders
 
         private void Update()
         {
-            Tick(WindMath.Step(Time.captureDeltaTime, Time.unscaledDeltaTime, Time.maximumDeltaTime));
+            Tick(WindMath.FrameStep);
         }
 
         private void OnDisable()

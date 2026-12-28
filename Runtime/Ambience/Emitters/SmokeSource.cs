@@ -5,7 +5,8 @@ namespace AnimeShaders
 {
     /**
      * <summary>A thin ribbon of smoke rising from this object, leaning in the <see cref="WorldWind" />'s wind, straight up
-     * whatever way the object is turned. It rises on unscaled time. After an edit to its material, press Rebuild.</summary>
+     * whatever way the object is turned. It rises on unscaled time. After changing its
+     * material's noise size, curl or spread, press Rebuild: its speed and bounds are worked out from them.</summary>
      */
     [ExecuteAlways]
     [DisallowMultipleComponent]
@@ -28,6 +29,9 @@ namespace AnimeShaders
         [Tooltip("How fast the smoke climbs, in metres a second.")]
         [SerializeField] [Range(0f, 2f)] private float riseSpeed = 0.22f;
 
+        [Tooltip("The farthest the wind carries the ribbon's top sideways, as a share of its height, however hard it blows. The material's Lean says how soon it gets there.")]
+        [SerializeField] [Range(0f, 2f)] private float mostLean = 0.8f;
+
         [Tooltip("Another number curls the strands another way.")]
         [SerializeField] private int seed = 3;
 
@@ -36,7 +40,6 @@ namespace AnimeShaders
         #region Private Fields
 
         private const int Segments = 24;
-        private const float MostLean = 0.8f;
 
         private HiddenRenderer _drawn;
         private MaterialPropertyBlock _block;
@@ -71,11 +74,11 @@ namespace AnimeShaders
             if (mesh == null)
                 return;
             _noiseSize = Mathf.Max(0.1f, material.GetFloat(Ids.SmokeNoiseSize));
-            float reach = height * MostLean + material.GetFloat(Ids.SmokeCurl) + material.GetFloat(Ids.SmokeSpread) + Mathf.Max(width.x, width.y);
+            float reach = height * mostLean + material.GetFloat(Ids.SmokeCurl) + material.GetFloat(Ids.SmokeSpread) + Mathf.Max(width.x, width.y);
             mesh.bounds = new Bounds(new Vector3(0f, height * 0.5f, 0f), new Vector3(reach * 2f, height + width.y * 2f, reach * 2f));
-            _drawn = new HiddenRenderer(gameObject, mesh, material, " (smoke)");
+            _drawn = new HiddenRenderer(gameObject, mesh, material);
             _block ??= new MaterialPropertyBlock();
-            _block.SetVector(Ids.SmokeShape, new Vector4(height, width.x, width.y, height * MostLean));
+            _block.SetVector(Ids.SmokeShape, new Vector4(height, width.x, width.y, height * mostLean));
             Keep(_drawn.Renderer);
         }
 

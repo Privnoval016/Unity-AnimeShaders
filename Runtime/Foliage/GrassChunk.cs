@@ -22,11 +22,20 @@ namespace AnimeShaders
 
         #region Properties
 
+        /** <summary>The hidden object it stands on.</summary> */
         public GameObject Holder { get; }
 
+        /** <summary>What draws it.</summary> */
         public MeshRenderer Renderer { get; }
 
+        /** <summary>Its tufts, for the field to destroy.</summary> */
         public Mesh Mesh { get; }
+
+        /** <summary>How many tufts it holds, drawn or not.</summary> */
+        public int Tufts => _tufts.Draws.Count;
+
+        /** <summary>The bytes of its vertices and indices.</summary> */
+        public long Bytes { get; }
 
         #endregion
 
@@ -41,6 +50,7 @@ namespace AnimeShaders
             _tufts = tufts;
             _bounds = mesh.bounds;
             _drawn = tufts.Draws.Count;
+            Bytes = (long)mesh.vertexCount * GrassMeshBuilder.VertexBytes + (long)mesh.GetIndexCount(0) * (mesh.indexFormat == IndexFormat.UInt32 ? sizeof(uint) : sizeof(ushort));
             _roots = new Bounds(corner + tufts.Roots[0], Vector3.zero);
             foreach (Vector3 root in tufts.Roots)
                 _roots.Encapsulate(corner + root);

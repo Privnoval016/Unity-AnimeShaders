@@ -273,7 +273,7 @@ namespace AnimeShaders.Tests
         {
             const float Rise = 0.4f;
             WindBenders.Push(Vector3.zero, 1f, 1f, 1f, Rise);
-            WindBenders.Push(Vector3.zero, 1f, 1f, 1f);
+            WindBenders.Push(Vector3.right * 5f, 1f, 1f, 1f);
             int eased = WindBenders.BodySlots;
             WindBenders.Write(0f);
             Assert.AreEqual(0f, Strengths[eased].x, Tolerance, "nothing as it starts");
@@ -291,6 +291,113 @@ namespace AnimeShaders.Tests
             WindBenders.Write(Rise / 2f);
             Assert.AreEqual(Strengths[eased + 1].x, Strengths[eased].x, Tolerance, "past its rise, the same fade");
             Assert.Greater(Strengths[eased].x, 0f);
+        }
+
+        [Test]
+        public void PushesOnOneSpot_RenewOne_WithNoJump_AndNoOtherLost()
+        {
+            const float Rise = 0.4f;
+            int slot = WindBenders.BodySlots;
+            for (int i = 1; i < WindBenders.PushSlots; i++)
+                WindBenders.Push(Vector3.right * (10f * i), 1f, 1f, 10f);
+            WindBenders.Push(Vector3.zero, 2f, 1f, 1f, Rise);
+            int renewed = slot + WindBenders.PushSlots - 1;
+            WindBenders.Write(Rise);
+            float before = Strengths[renewed].x;
+            Assert.Greater(before, 0f, "it stands");
+
+            for (int i = 0; i < WindBenders.PushSlots * 2; i++)
+                WindBenders.Push(Vector3.forward * 0.5f, 1f, 1f, 1f, Rise);
+            WindBenders.Write(0f);
+            Assert.AreEqual(WindBenders.PushSlots, Use.y, Tolerance, "still one slot for the spot");
+            for (int i = 1; i < WindBenders.PushSlots; i++)
+                Assert.AreEqual(10f * i, Places[slot + i - 1].x, "the others keep theirs");
+            Assert.AreEqual(before, Strengths[renewed].x, Tolerance, "from the level it was at");
+            Assert.AreEqual(2f, Places[renewed].w, "a smaller one never draws it in");
+            Assert.AreEqual(Rise, Strengths[renewed].y, Tolerance, "its spot has been pushed all this while");
+
+            WindBenders.Write(Rise);
+            Assert.AreEqual(Rise * 2f, Strengths[renewed].y, Tolerance);
+            WindBenders.Write(1f - Rise - 0.05f);
+            Assert.Greater(Strengths[renewed].x, 0f, "it lasts the new push's time");
+            WindBenders.Write(0.1f);
+            Assert.AreEqual(Vector4.zero, Strengths[renewed], "and no longer");
+        }
+
+        [Test]
+        public void AWeakerPushOnTheSpot_NeverLowersIt()
+        {
+            WindBenders.Push(Vector3.zero, 1f, 0.8f, 1f);
+            WindBenders.Push(Vector3.zero, 1f, 0.2f, 1f);
+            WindBenders.Write(0f);
+            Assert.AreEqual(0.8f, Strengths[WindBenders.BodySlots].x, Tolerance);
+        }
+
+        [Test]
+        public void AShortPushOnALongOnesSpot_NeverEndsItSooner()
+        {
+            WindBenders.Push(Vector3.zero, 1f, 1f, 4f);
+            WindBenders.Push(Vector3.zero, 1f, 0.1f, 0.5f);
+            WindBenders.Write(3.9f);
+            Assert.Greater(Strengths[WindBenders.BodySlots].x, 0f, "the long one's time stands");
+        }
+
+        [Test]
+        public void APushRenewedWhileItRises_StillReachesItsStrength()
+        {
+            const float Rise = 0.4f;
+            int slot = WindBenders.BodySlots;
+            WindBenders.Push(Vector3.zero, 1f, 1f, 10f, Rise);
+            WindBenders.Push(Vector3.zero, 1f, 0.1f, 1f, Rise);
+            WindBenders.Push(Vector3.right * 5f, 1f, 1f, 10f, Rise);
+            WindBenders.Write(Rise);
+            Assert.Greater(Strengths[slot + 1].x, 0f, "one never renewed, to compare with");
+            Assert.AreEqual(Strengths[slot + 1].x, Strengths[slot].x, Tolerance, "a weak one on its first frame takes nothing from it");
+        }
+
+        [Test]
+        public void ASlowerRiseOnARisingPush_NeverHoldsItBack()
+        {
+            const float Rise = 0.4f;
+            WindBenders.Push(Vector3.zero, 1f, 1f, 1f, Rise);
+            WindBenders.Push(Vector3.zero, 1f, 0.1f, 1f, 10f);
+            WindBenders.Push(Vector3.right * 5f, 1f, 1f, 1f, Rise);
+            WindBenders.Write(Rise);
+            Assert.AreEqual(Strengths[WindBenders.BodySlots + 1].x, Strengths[WindBenders.BodySlots].x, Tolerance);
+        }
+
+        [Test]
+        public void ARenewedPush_CountsAsTheYoungest()
+        {
+            for (int i = 0; i < WindBenders.PushSlots; i++)
+                WindBenders.Push(Vector3.right * (10f * i), 1f, 1f, 10f);
+            WindBenders.Push(Vector3.zero, 1f, 1f, 10f);
+            WindBenders.Push(Vector3.forward * 50f, 1f, 1f, 10f);
+            WindBenders.Write(0f);
+            Assert.AreEqual(new Vector4(0f, 0f, 0f, 1f), Places[WindBenders.BodySlots], "the renewed one stays");
+            Assert.AreEqual(50f, Places[WindBenders.BodySlots + 1].z, "the oldest left is the one replaced");
+        }
+
+        [TestCase(0f, 2.5f)]
+        [TestCase(2.5f, 0f)]
+        public void APushOnTwoSpots_RenewsTheNearer_WhicheverCameFirst(float first, float second)
+        {
+            WindBenders.Push(Vector3.right * first, 4f, 1f, 1f);
+            WindBenders.Push(Vector3.right * second, 4f, 1f, 1f);
+            WindBenders.Push(Vector3.right * 1.9f, 4f, 1f, 5f);
+            WindBenders.Write(2f);
+            int nearer = first > second ? 0 : 1;
+            Assert.AreEqual(2.5f, Places[WindBenders.BodySlots + nearer].x, "the nearer one lasts on");
+            Assert.AreEqual(0f, Places[WindBenders.BodySlots + 1 - nearer].w, "the farther one ran out");
+        }
+
+        [Test]
+        public void APushPastHalfTheRadius_IsAnother()
+        {
+            WindBenders.Push(Vector3.zero, 2f, 1f, 1f);
+            WindBenders.Push(Vector3.right * 1.1f, 2f, 1f, 1f);
+            WindBenders.Write(0f);
+            Assert.AreEqual(2f, Use.y);
         }
 
         [Test]

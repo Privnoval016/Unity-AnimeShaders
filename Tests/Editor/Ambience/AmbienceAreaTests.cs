@@ -106,6 +106,9 @@ namespace AnimeShaders.Tests
                 return Shader.GetGlobalVector(AnimeShaderIds.Wind.AnimeWind).w;
             }
 
+            /** <summary>Blows on for <paramref name="seconds" />.</summary> */
+            public void Move(float seconds) => _wind.Tick(seconds);
+
             public void Dispose()
             {
                 _wind.enabled = false;
@@ -193,6 +196,59 @@ namespace AnimeShaders.Tests
             area.Step(Vector3.zero);
             area.enabled = false;
             Assert.IsNull(AmbiencePlace.Top);
+        }
+
+        [Test]
+        public void AProfileChangedWhileInside_IsTheOneAskedFor()
+        {
+            AmbienceProfile second = Profile();
+            AmbienceArea area = Area(Profile(), Vector3.zero);
+            area.Step(Vector3.zero);
+            SerializedFields.Set(area, "profile", property => property.objectReferenceValue = second);
+            area.Step(Vector3.zero);
+            Assert.IsTrue(area.Inside);
+            Assert.AreSame(second, AmbiencePlace.Top);
+            area.Step(null);
+            Assert.IsNull(AmbiencePlace.Top, "the first was let go of too");
+        }
+
+        [Test]
+        public void AProfileChangedUnderALaterArea_WaitsItsTurn_AndNoneLetsGo()
+        {
+            AmbienceProfile changed = Profile();
+            AmbienceProfile later = Profile();
+            AmbienceArea under = Area(Profile(), Vector3.zero);
+            AmbienceArea over = Area(later, Vector3.zero);
+            under.Step(Vector3.zero);
+            over.Step(Vector3.zero);
+            SerializedFields.Set(under, "profile", property => property.objectReferenceValue = changed);
+            under.Step(Vector3.zero);
+            Assert.AreSame(later, AmbiencePlace.Top, "the last entered still wins");
+
+            over.Step(null);
+            Assert.AreSame(changed, AmbiencePlace.Top);
+            SerializedFields.Set(under, "profile", property => property.objectReferenceValue = null);
+            under.Step(Vector3.zero);
+            Assert.IsFalse(under.Inside, "nothing to ask for");
+            Assert.IsNull(AmbiencePlace.Top);
+        }
+
+        [Test]
+        public void TheDirector_DriftsItsMotesWithTheWind()
+        {
+            using var blowing = new Blowing(this);
+            AmbienceProfile profile = Asset<AmbienceProfile>();
+            var material = new Material(Shader.Find(AnimeShaderIds.MoteShader));
+            _made.Add(material);
+            profile.SetRows(new[] { new MoteRow(material, 3, Vector3.one, 1f) }, Array.Empty<AmbienceSkyRow>());
+            AmbienceDirector director = Director(profile);
+            var block = new MaterialPropertyBlock();
+            director.Renderers[0].GetPropertyBlock(block);
+            Vector4 still = block.GetVector(AnimeShaderIds.Motes.MoteDrift);
+            blowing.Move(0.1f);
+            director.Tick(0.1f);
+            director.Renderers[0].GetPropertyBlock(block);
+            Assert.AreNotEqual(still, block.GetVector(AnimeShaderIds.Motes.MoteDrift));
         }
 
         [Test]

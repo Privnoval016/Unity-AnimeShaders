@@ -172,6 +172,12 @@ namespace AnimeShaders.Tests
             box.Renderers[0].GetPropertyBlock(block);
             Assert.AreEqual(0f, block.GetFloat(AnimeShaderIds.Motes.MoteFollowCamera), "the dust stays with the shaft, whatever the camera does");
             CollectionAssert.IsSubsetOf(new[] { shaft.Renderers[0], box.Renderers[0] }, AmbienceRenderers.All);
+            shaft.enabled = false;
+            box.Advance(0f);
+            Assert.IsFalse(box.Renderers[0].enabled, "no shaft, no dust hanging in the air");
+            shaft.enabled = true;
+            box.Advance(0f);
+            Assert.IsTrue(box.Renderers[0].enabled, "back with it");
             box.enabled = false;
             shaft.enabled = false;
             box.Build();

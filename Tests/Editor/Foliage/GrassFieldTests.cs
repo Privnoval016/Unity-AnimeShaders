@@ -82,6 +82,16 @@ namespace AnimeShaders.Tests
             return roots;
         }
 
+        /** <summary>How many builds of <paramref name="field" /> wait for the Editor.</summary> */
+        private static int Waiting(GrassField field)
+        {
+            int count = 0;
+            foreach (Delegate call in EditorApplication.delayCall?.GetInvocationList() ?? Array.Empty<Delegate>())
+                if (ReferenceEquals(call.Target, field))
+                    count++;
+            return count;
+        }
+
         private static float FromCentre(Vector3 root) => new Vector2(root.x, root.z).magnitude;
 
         #endregion
@@ -91,7 +101,7 @@ namespace AnimeShaders.Tests
         {
             var template = new Material(Shader.Find(AnimeShaderIds.GrassShader));
             _made.Add(template);
-            _ground = new Material(Shader.Find("Anime/Ground"));
+            _ground = new Material(Shader.Find(AnimeShaderIds.GroundShader));
             _made.Add(_ground);
             _ground.SetVector(Props.GroundCircle, Vector4.zero);
             _settings = ScriptableObject.CreateInstance<GrassSettings>();
@@ -113,15 +123,20 @@ namespace AnimeShaders.Tests
         [Test]
         public void TheChunks_AreHiddenUnsavedAndInTheFieldsScene_AndGoWithIt()
         {
-            GrassField field = Field();
+            const int Layer = 4;
+            GrassField field = Field(made => made.gameObject.layer = Layer);
             List<MeshRenderer> chunks = Chunks(field);
             Assert.AreEqual(9, chunks.Count, "12 m of 5 m chunks is three a side");
             Assert.AreEqual(chunks.Count, field.ChunkCount);
+            (int tufts, long bytes) = field.Held;
+            Assert.Greater(tufts, 0);
+            Assert.Greater(bytes, tufts, "a tuft is more than a byte");
             var meshes = new List<Mesh>();
             foreach (MeshRenderer chunk in chunks)
             {
                 Assert.AreEqual(HideFlags.HideAndDontSave, chunk.gameObject.hideFlags);
                 Assert.AreEqual(field.gameObject.scene, chunk.gameObject.scene);
+                Assert.AreEqual(Layer, chunk.gameObject.layer, "on the field's layer");
                 meshes.Add(chunk.GetComponent<MeshFilter>().sharedMesh);
             }
 
@@ -215,24 +230,38 @@ namespace AnimeShaders.Tests
         public void ManyAsks_WaitAsOneBuild_AndSwitchingOffForgetsThem()
         {
             GrassField field = Field();
-            int Waiting()
-            {
-                int count = 0;
-                foreach (Delegate call in EditorApplication.delayCall?.GetInvocationList() ?? Array.Empty<Delegate>())
-                    if (ReferenceEquals(call.Target, field))
-                        count++;
-                return count;
-            }
-
-            int before = Waiting();
+            int before = Waiting(field);
             GrassField.RebuildAll();
             GrassField.RebuildAll();
             field.RequestBuild();
-            Assert.AreEqual(before + 1, Waiting(), "three asks, one build waiting");
+            Assert.AreEqual(before + 1, Waiting(field), "three asks, one build waiting");
             field.enabled = false;
             field.enabled = true;
             field.RequestBuild();
-            Assert.AreEqual(before + 2, Waiting(), "switched off and on, it can be asked again");
+            Assert.AreEqual(before + 2, Waiting(field), "switched off and on, it can be asked again");
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void AnEditToTheGroundOrTheTemplate_AsksForOneBuild(bool ground)
+        {
+            GrassField field = Field();
+            int before = Waiting(field);
+            field.BuildAfterMaterialEdits();
+            Assert.AreEqual(before, Waiting(field), "nothing edited, nothing asked");
+            EditorUtility.SetDirty(ground ? _ground : _settings.TemplateMaterial);
+            field.BuildAfterMaterialEdits();
+            field.BuildAfterMaterialEdits();
+            Assert.AreEqual(before + 1, Waiting(field));
+        }
+
+        [Test]
+        public void WithNoTemplate_NothingIsBuilt()
+        {
+            SerializedFields.Set(_settings, "templateMaterial", property => property.objectReferenceValue = null);
+            GrassField field = Field();
+            Assert.AreEqual(0, field.ChunkCount);
+            Assert.IsTrue(field.Material == null);
         }
 
         [Test]

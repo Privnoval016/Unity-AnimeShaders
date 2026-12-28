@@ -6,7 +6,7 @@ namespace AnimeShaders
     /**
      * <summary>A soft shaft of sunlight falling from this object (an opening) away from the scene's sun. Its shader turns
      * it with the sun's angle and fades it as the sun goes down, when seen along its length and into surfaces; its
-     * streaks drift on unscaled time. After an edit to its material, press Rebuild.</summary>
+     * streaks drift on unscaled time.</summary>
      */
     [ExecuteAlways]
     [DisallowMultipleComponent]
@@ -73,7 +73,7 @@ namespace AnimeShaders
                 return;
             Mesh mesh = RibbonMeshBuilder.Build(1, Segments, 1);
             mesh.bounds = new Bounds(Vector3.zero, Vector3.one * (2f * (length + width)));
-            _drawn = new HiddenRenderer(gameObject, mesh, material, " (shaft)");
+            _drawn = new HiddenRenderer(gameObject, mesh, material);
             _block ??= new MaterialPropertyBlock();
             _block.SetVector(Ids.ShaftShape, new Vector4(width, length, 0f, 0f));
             Keep(_drawn.Renderer);

@@ -344,6 +344,61 @@ namespace AnimeShaders.Tests
         }
 
         [Test]
+        public void APresetUsed_TakesOverAtOnceSwitchedOn_AndWaitsSwitchedOff()
+        {
+            using MadeSky second = new MadeSky().Set("shade", new Color(0.2f, 0.3f, 0.4f));
+            var holder = new GameObject("Applier");
+            try
+            {
+                Applier(holder, _made.Preset);
+                holder.SetActive(true);
+                var applier = holder.GetComponent<SkyPresetApplier>();
+                Vector4 first = Shader.GetGlobalVector(World.AnimeWorldShade);
+                applier.Use(second.Preset);
+                Assert.AreSame(second.Preset, applier.Preset);
+                Vector4 next = Shader.GetGlobalVector(World.AnimeWorldShade);
+                Assert.AreNotEqual(first, next, "applied at once");
+
+                applier.enabled = false;
+                applier.Use(_made.Preset);
+                Assert.IsFalse(applier.enabled, "left switched off");
+                Assert.AreNotEqual(first, Shader.GetGlobalVector(World.AnimeWorldShade), "nothing applied");
+                applier.enabled = true;
+                Assert.AreEqual(first, Shader.GetGlobalVector(World.AnimeWorldShade), "applied as it comes on");
+            }
+            finally
+            {
+                Object.DestroyImmediate(holder);
+            }
+        }
+
+        [Test]
+        public void APresetUsed_WhereAnotherHasTheSky_LeavesItToThatOne()
+        {
+            using MadeSky second = new MadeSky().Set("shade", new Color(0.2f, 0.3f, 0.4f));
+            var early = new GameObject("Early");
+            var late = new GameObject("Late");
+            try
+            {
+                Applier(early, _made.Preset);
+                Applier(late, _made.Preset);
+                early.SetActive(true);
+                late.SetActive(true);
+                Vector4 shade = Shader.GetGlobalVector(World.AnimeWorldShade);
+
+                early.GetComponent<SkyPresetApplier>().Use(second.Preset);
+                Assert.AreSame(second.Preset, early.GetComponent<SkyPresetApplier>().Preset, "kept");
+                Assert.AreSame(late.GetComponent<SkyPresetApplier>(), SkyPresetApplier.Current, "the last one on keeps the sky");
+                Assert.AreEqual(shade, Shader.GetGlobalVector(World.AnimeWorldShade), "nothing applied");
+            }
+            finally
+            {
+                Object.DestroyImmediate(late);
+                Object.DestroyImmediate(early);
+            }
+        }
+
+        [Test]
         public void EveryPreset_CarriesItsState()
         {
             string[] guids = AssetDatabase.FindAssets("t:SkyPreset");

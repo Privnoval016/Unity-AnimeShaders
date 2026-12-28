@@ -66,6 +66,15 @@ namespace AnimeShaders
         }
 #endif
 
+        private void OnDrawGizmosSelected()
+        {
+            Gizmos.matrix = transform.localToWorldMatrix;
+            var gone = new Color(0.9f, 0.6f, 0.4f);
+            DrawEdge(0f, gone);
+            if (softEdge > 0f)
+                DrawEdge(softEdge, new Color(gone.r, gone.g, gone.b, 0.4f));
+        }
+
         #endregion
 
         #region Public API
@@ -81,12 +90,38 @@ namespace AnimeShaders
         }
 
         #endregion
+
+        #region Helpers
+
+        /** <summary>The shape's edge <paramref name="past" /> metres out, as a gizmo.</summary> */
+        private void DrawEdge(float past, Color colour)
+        {
+            const int Sides = 48;
+            Gizmos.color = colour;
+            if (shape == GrassClearingShape.Box)
+            {
+                Gizmos.DrawWireCube(Vector3.zero, new Vector3(size.x + past * 2f, 0f, size.y + past * 2f));
+                return;
+            }
+            Vector3 last = Vector3.right * (radius + past);
+            for (int i = 1; i <= Sides; i++)
+            {
+                Vector3 next = Quaternion.Euler(0f, 360f * i / Sides, 0f) * (Vector3.right * (radius + past));
+                Gizmos.DrawLine(last, next);
+                last = next;
+            }
+        }
+
+        #endregion
     }
 
     /** <summary>A clearing's shape.</summary> */
     public enum GrassClearingShape
     {
+        /** <summary>Round, by its radius.</summary> */
         Disc,
+
+        /** <summary>Square-cornered, by its size, turned with its object.</summary> */
         Box
     }
 }

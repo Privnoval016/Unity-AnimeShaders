@@ -12,6 +12,13 @@ namespace AnimeShaders
 
         #endregion
 
+        #region Properties
+
+        /** <summary>The colour a place of ambience is drawn in.</summary> */
+        public static Color AmbienceColour => new(0.6f, 0.9f, 0.7f);
+
+        #endregion
+
         #region Public API
 
         /**

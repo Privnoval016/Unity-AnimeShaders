@@ -64,7 +64,7 @@ namespace AnimeShaders
 
         private void OnDrawGizmosSelected()
         {
-            AreaBox.DrawGizmo(transform, size, new Color(0.6f, 0.9f, 0.7f));
+            AreaBox.DrawGizmo(transform, size, AreaBox.AmbienceColour);
         }
 
         #endregion
@@ -78,7 +78,9 @@ namespace AnimeShaders
                 && AreaBox.Contains(transform, size, position.Value, Inside ? edgeMargin : 0f);
             if (inside && !Inside)
                 _place = AmbiencePlace.Push(profile);
-            else if (!inside)
+            else if (inside)
+                _place.Profile = profile;
+            else
                 Leave();
         }
 

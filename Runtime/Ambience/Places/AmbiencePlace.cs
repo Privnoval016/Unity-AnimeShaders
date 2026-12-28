@@ -20,8 +20,8 @@ namespace AnimeShaders
 
         #region Properties
 
-        /** <summary>The profile this place asks for.</summary> */
-        public AmbienceProfile Profile { get; }
+        /** <summary>The profile this place asks for; changed, it keeps its turn among the others.</summary> */
+        public AmbienceProfile Profile { get; set; }
 
         /** <summary>The profile asked for now, or null.</summary> */
         public static AmbienceProfile Top => Places.Count > 0 ? Places[Places.Count - 1].Profile : null;

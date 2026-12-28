@@ -20,6 +20,7 @@ namespace AnimeShaders
 
         #region Public API
 
+        /** <summary>Makes <paramref name="instance" /> the one that acts.</summary> */
         public void Add(T instance)
         {
             _enabled.Remove(instance);

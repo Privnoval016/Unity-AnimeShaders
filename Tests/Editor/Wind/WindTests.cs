@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
 using AnimeShaders.EditorTools;
@@ -6,6 +7,7 @@ using NUnit.Framework;
 using UnityEditor;
 using UnityEditor.Rendering;
 using UnityEngine;
+using UnityEngine.TestTools;
 using Ids = AnimeShaders.AnimeShaderIds.Wind;
 using Object = UnityEngine.Object;
 using Allocating = UnityEngine.TestTools.Constraints.ConstraintExtensions;
@@ -263,11 +265,14 @@ namespace AnimeShaders.Tests
             Near(Vector2.zero, new Vector2(Motion.x, Motion.y), "nothing travelled");
         }
 
-        [Test]
-        public void TheClock_AdvancesWithGameTimeStopped()
+        [UnityTest]
+        public IEnumerator TheClock_AdvancesWithGameTimeStopped()
         {
             WorldWind wind = Made(_settings);
             Time.timeScale = 0f;
+            for (int i = 0; i < 3; i++)
+                yield return null;
+            Assert.AreEqual(0f, Time.deltaTime, "the game's time is stopped");
             Assume.That(Time.unscaledDeltaTime, Is.GreaterThan(0f), "the Editor reports no unscaled step to move on");
             Vector2 start = wind.Offset(1000f);
             typeof(WorldWind).GetMethod("Update", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(wind, null);
@@ -280,6 +285,20 @@ namespace AnimeShaders.Tests
             Assert.AreEqual(0.1f, WindMath.Step(0f, 30f, 0.1f), "a load stall moves one step");
             Assert.AreEqual(0.02f, WindMath.Step(0f, 0.02f, 0.1f), "an ordinary frame as it is");
             Assert.AreEqual(0.04f, WindMath.Step(0.04f, 30f, 0.1f), "a capture's own step");
+        }
+
+        [Test]
+        public void TheSteadyWind_IsItsDirectionTimesItsStrength_GustsOut_AndNoneIsNothing()
+        {
+            WorldWind wind = Made(_settings);
+            Sky(Vector2.up * 3f);
+            using WindGust hold = wind.PushGust(4f);
+            Near(Vector2.up * Strength, WorldWind.Steady, "the sky's way, at the settings' strength");
+            wind.enabled = false;
+            if (_windBefore != null)
+                _windBefore.enabled = false;
+            Assert.That(WorldWind.Current == null, Is.True, "no wind blows");
+            Near(Vector2.zero, WorldWind.Steady, "no wind");
         }
 
         [Test]

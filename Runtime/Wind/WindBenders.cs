@@ -23,6 +23,9 @@ namespace AnimeShaders
         private static readonly WindBender[] _nearest = new WindBender[BodySlots];
         private static readonly float[] _distances = new float[BodySlots];
 
+        /** <summary>The share of a live push's radius within which another lands on the same spot.</summary> */
+        private const float SameSpot = 0.5f;
+
         private static long _pushed;
         private static bool _published;
 
@@ -46,15 +49,21 @@ namespace AnimeShaders
         /**
          * <summary>Parts the grass within <paramref name="radius" /> metres of <paramref name="position" /> for
          * <paramref name="seconds" /> of the wind's unscaled time, fading from <paramref name="strength" /> (1 lays a
-         * blade over, and more does no more) to nothing. With every push slot taken, the oldest is replaced. A radius,
-         * strength or time of 0 or less does nothing.</summary>
+         * blade over, and more does no more) to nothing. Where a push already lives (within half its radius) that one
+         * is renewed instead, from the level it is at and never made weaker, smaller or shorter, so a flurry on one
+         * spot takes one slot and, pushed with a rise, never jumps. Elsewhere, with every slot taken, the oldest is
+         * replaced. A radius, strength or time of 0 or less does nothing.</summary>
          * <param name="rise">The first of those seconds, over which it eases in; 0 starts it at its full strength.</param>
          */
         public static void Push(Vector3 position, float radius, float strength, float seconds, float rise = 0f)
         {
             if (radius <= 0f || strength <= 0f || seconds <= 0f)
                 return;
-            _pushes[FreeOrOldest()] = new TimedPush(position, radius, strength, seconds, rise, ++_pushed);
+            int live = LiveAt(position);
+            if (live >= 0)
+                _pushes[live] = _pushes[live].Renewed(radius, strength, seconds, rise, ++_pushed);
+            else
+                _pushes[FreeOrOldest()] = new TimedPush(position, radius, strength, seconds, rise, ++_pushed);
         }
 
         #endregion
@@ -109,6 +118,23 @@ namespace AnimeShaders
         {
             DropPushes();
             Unpublish();
+        }
+
+        /** <summary>The slot of the nearest live push whose spot <paramref name="position" /> is on, or -1.</summary> */
+        private static int LiveAt(Vector3 position)
+        {
+            int nearest = -1;
+            float least = float.MaxValue;
+            for (int i = 0; i < PushSlots; i++)
+            {
+                float reach = _pushes[i].Radius * SameSpot;
+                float away = (_pushes[i].Position - position).sqrMagnitude;
+                if (_pushes[i].Left <= 0f || away >= reach * reach || away >= least)
+                    continue;
+                nearest = i;
+                least = away;
+            }
+            return nearest;
         }
 
         private static int FreeOrOldest()
@@ -195,7 +221,7 @@ namespace AnimeShaders
                 if (push.Left <= 0f)
                     continue;
                 _places[BodySlots + i] = new Vector4(push.Position.x, push.Position.y, push.Position.z, push.Radius);
-                _strengths[BodySlots + i] = new Vector4(push.Now, push.Age, 0f, 0f);
+                _strengths[BodySlots + i] = new Vector4(push.Now, push.Standing, 0f, 0f);
             }
         }
 
@@ -206,31 +232,50 @@ namespace AnimeShaders
             Shader.SetGlobalVector(Ids.AnimeBenderUse, new Vector4(bodies, pushes, 0f, 0f));
         }
 
+        /** <summary>One push on the ground: where, how far, and its strength over the seconds it has left.</summary> */
         private struct TimedPush
         {
             public readonly Vector3 Position;
             public readonly float Radius;
-            public readonly float Strength;
-            public readonly float Seconds;
-            public readonly float Rise;
             public readonly long Order;
             public float Left;
 
-            /** <summary>Seconds since it was made.</summary> */
-            public readonly float Age => Seconds - Left;
+            private readonly float _strength;
+            private readonly float _seconds;
+            private readonly float _rise;
+            private readonly float _from;
+            private readonly float _stoodBefore;
 
-            /** <summary>Its strength now: eased in over its rise, fading over its whole time.</summary> */
-            public readonly float Now => Strength * (Left / Seconds) * (Age < Rise ? Mathf.SmoothStep(0f, 1f, Age / Rise) : 1f);
+            /** <summary>Seconds since its spot was first pushed, renewals included.</summary> */
+            public readonly float Standing => _stoodBefore + Age;
 
-            public TimedPush(Vector3 position, float radius, float strength, float seconds, float rise, long order)
+            /** <summary>Its strength now: eased over its rise from the level it began at, fading over its whole time.</summary> */
+            public readonly float Now => Left / _seconds * (Age < _rise ? Mathf.SmoothStep(_from, _strength, Age / _rise) : _strength);
+
+            private readonly float Age => _seconds - Left;
+
+            /** <summary>Its strength with its rise over: what it is on its way to, faded for the time gone.</summary> */
+            private readonly float Whole => Left / _seconds * _strength;
+
+            /** <summary>A push beginning at the level <paramref name="from" />, its spot pushed for <paramref name="stoodBefore" /> seconds already.</summary> */
+            public TimedPush(Vector3 position, float radius, float strength, float seconds, float rise, long order, float from = 0f, float stoodBefore = 0f)
             {
                 Position = position;
                 Radius = radius;
-                Strength = strength;
-                Seconds = seconds;
-                Rise = rise;
                 Order = order;
                 Left = seconds;
+                _strength = strength;
+                _seconds = seconds;
+                _rise = rise;
+                _from = from;
+                _stoodBefore = stoodBefore;
+            }
+
+            /** <summary>This push pushed again where it stands: from its level now, and never weaker, smaller or shorter than it was.</summary> */
+            public readonly TimedPush Renewed(float radius, float strength, float seconds, float rise, long order)
+            {
+                float over = Age < _rise ? Mathf.Min(_rise, rise) : rise;
+                return new TimedPush(Position, Mathf.Max(Radius, radius), Mathf.Max(Whole, strength), Mathf.Max(Left, seconds), over, order, Now, Standing);
             }
         }
 
