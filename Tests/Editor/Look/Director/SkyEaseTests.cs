@@ -111,6 +111,24 @@ namespace AnimeShaders.Tests
         }
 
         [Test]
+        public void ASkyClockGiven_IsWhatTheSkyRollsOverOn_AndNonePutsRealTimeBack()
+        {
+            double given = 5d;
+            AnimeLightDirector.SkyClock = () => given;
+            using (AnimeLightDirector.Push(Sky(1f, 2f), LightLevel.Shot))
+            {
+                Wait(10f);
+                Assert.AreEqual(0f, Cover, Close, "the clock given has not moved, so neither has the sky");
+                given += 2.5d;
+                SkyEase.Tick();
+                Assert.AreEqual(1f, Cover, Close, "past its seconds on the clock given, all the way");
+            }
+
+            AnimeLightDirector.SkyClock = null;
+            Assert.AreSame(SkyEase.RealTime, AnimeLightDirector.SkyClock);
+        }
+
+        [Test]
         public void ATint_EasesInAsTheCoverDoes()
         {
             var slate = new Color(0.4f, 0.45f, 0.55f, 1f);

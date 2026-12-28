@@ -75,8 +75,11 @@ namespace AnimeShaders
         /** <summary>Whether a change is still easing.</summary> */
         public static bool Easing { get; private set; }
 
-        /** <summary>The clock it eases on, in seconds; real time unless a test sets its own.</summary> */
-        internal static Func<double> Clock { get; set; } = () => Time.realtimeSinceStartupAsDouble;
+        /** <summary>Real time, in seconds.</summary> */
+        internal static Func<double> RealTime { get; } = () => Time.realtimeSinceStartupAsDouble;
+
+        /** <summary>The clock it eases on, in seconds; real time unless another is given.</summary> */
+        internal static Func<double> Clock { get; set; } = RealTime;
 
         /** <summary>Told each time the eased values move, so they are written.</summary> */
         internal static event Action Moved = delegate { };

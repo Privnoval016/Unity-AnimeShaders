@@ -40,6 +40,13 @@ namespace AnimeShaders
         /** <summary>The lights pushed, lowest first.</summary> */
         public static IReadOnlyList<LightToken> Pushed => Layers;
 
+        /** <summary>The clock a change of sky rolls over on, in seconds that never go back: real time unless a game gives its own (one that keeps step with a recording).</summary> */
+        public static Func<double> SkyClock
+        {
+            get => SkyEase.Clock;
+            set => SkyEase.Clock = value ?? SkyEase.RealTime;
+        }
+
         #endregion
 
         #region Public API

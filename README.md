@@ -270,7 +270,7 @@ shadow, and **Sky** (the sky and the haze together, so far ground still meets th
 cloud raised toward overcast, a floor on the preset's own, thickening a sky that has clouds (a preset with cloud noise), the far ground's cloud shadows
 following where the preset casts them; a **Tint** the sky,
 its clouds and the haze take, its alpha 0 leaving a lower light's tint; and **Rolls Over**, the seconds a change of sky
-eases in and out over, on real time, so a storm gathers and clears instead of snapping), adjusting the sky preset's
+eases in and out over, on real time (or the clock a game gives as `AnimeLightDirector.SkyClock`, to keep step with a recording), so a storm gathers and clears instead of snapping), adjusting the sky preset's
 light, never its direction (the sun's angle is the preset's).
 
 **`AnimeLightDirector`** keeps the lights pushed (`Push(set, level)` returns a `LightToken`; disposing it removes that
