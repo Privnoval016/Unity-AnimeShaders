@@ -10,8 +10,8 @@
 // Reads no texture. Costs one loop turn a slot in use, and nothing but the counts with none.
 
 #define ANIME_BENDER_BODIES 12
-#define ANIME_BENDER_PUSHES 4
-#define ANIME_BENDER_SLOTS 16
+#define ANIME_BENDER_PUSHES 8
+#define ANIME_BENDER_SLOTS 20
 
 CBUFFER_START(AnimeWindBenders)
     float4 _AnimeBenders[ANIME_BENDER_SLOTS];

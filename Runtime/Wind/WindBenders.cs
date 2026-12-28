@@ -37,7 +37,7 @@ namespace AnimeShaders
         public const int BodySlots = 12;
 
         /** <summary>The slots pushes take.</summary> */
-        public const int PushSlots = 4;
+        public const int PushSlots = 8;
 
         /** <summary>The length of each published array.</summary> */
         public const int Slots = BodySlots + PushSlots;

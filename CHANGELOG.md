@@ -15,7 +15,7 @@
   shared with the grass (`AnimeFieldAtRoot`); the ground renders as before. The tier drop `ThinScatter`.
   `AnimeCloudShadowLod` for vertex shaders, and `AnimeLitTone` / `AnimeShadeTone`; no shader that had them renders
   differently. Tests: `GrassMeshTests`, `GrassFieldTests`, `GrassStandingTests`, `GrassRenderTests`.
-- Grass parts round bodies: `WindBender`, `WindBenders` (12 body slots, 4 timed push slots, published by `WorldWind`),
+- Grass parts round bodies: `WindBender`, `WindBenders` (12 body slots, 8 timed push slots, published by `WorldWind`),
   `Includes/Wind/AnimeWindBenders.hlsl`, read by `Anime/Grass`. Tests: `WindBenderTests`, two cases in `GrassRenderTests`.
 - Motes: `Anime/Motes` (`Includes/Ambience/AnimeMotes.hlsl`; drifting lit dust or glowing points in a box round the camera
   or at an object, no keyword for an option; round dots, or specks cut from a row of
