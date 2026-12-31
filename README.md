@@ -274,10 +274,12 @@ eases in and out over, on real time (or the clock a game gives as `AnimeLightDir
 light, never its direction (the sun's angle is the preset's).
 
 **`AnimeLightDirector`** keeps the lights pushed (`Push(set, level)` returns a `LightToken`; disposing it removes that
-light, and disposing again or late does nothing). Each group comes from the highest light switching it on; levels are
+light, and disposing again or late does nothing; pushed with `leavesOver`, it eases out over those seconds from what was
+shown, sky and all, for a light that goes where nothing cuts, and another change of light meanwhile takes over at once).
+Each group comes from the highest light switching it on; levels are
 **Base** (a sky preset's, pushed by its applier), **Area** (a `LightArea`) and **Shot** (a project's, a cut in a
 sequence); at one level the later push wins. It writes the globals only when a light is pushed, removed or edited
-(`Changed`, called by the set's `OnValidate`), and while the sky eases (`SkyEase`: each frame before rendering, and the
+(`Changed`, called by the set's `OnValidate`), and while the sky eases or a light leaves (`SkyEase`, `EaseRun`: each frame before rendering, and the
 Editor's update outside Play Mode, only until it settles; a change eases over the longer of the old and new skies' Rolls
 Over, from wherever the sky is); clearing and isolating put the sky at rest at once (asked during a suspension, once it ends); a suspension writes no
 light meanwhile, the ease keeping its clock. It zeroes them on a domain reload and as Play Mode starts.

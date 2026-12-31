@@ -42,6 +42,17 @@ namespace AnimeShaders.Tests
             return set;
         }
 
+        /** <summary>A light that darkens the world's colours and raises its cloud whole, its sky changing at once.</summary> */
+        private LightSet Dark()
+        {
+            var set = Sky(1f, 0f);
+            set.World.Colours.Overrides = true;
+            set.World.Colours.Light = new Color(0.4f, 0.4f, 0.4f);
+            return set;
+        }
+
+        private static Vector4 WorldLight => Shader.GetGlobalVector(Director.WorldLightColor);
+
         private static float Cover => Shader.GetGlobalVector(Director.WorldScalars).z;
 
         private static Vector4 Tint => Shader.GetGlobalVector(Director.SkyTint);
@@ -50,7 +61,7 @@ namespace AnimeShaders.Tests
         private void Wait(double seconds)
         {
             _now += seconds;
-            SkyEase.Tick();
+            AnimeLightDirector.Tick();
         }
 
         #endregion
@@ -185,6 +196,61 @@ namespace AnimeShaders.Tests
                     Assert.AreEqual(slate.linear.g - 1f, Tint.y, Close, "a light that sets no tint leaves the lower one's");
             }
             Assert.AreEqual(Vector4.zero, Tint, "released, no tint");
+        }
+
+        [Test]
+        public void ALightThatTakesTimeToGo_LeavesFromWhatWasShown_SkyAndColours_AndIsGoneAfterIt()
+        {
+            var dark = Dark();
+            var token = AnimeLightDirector.Push(dark, LightLevel.Shot, leavesOver: 2f);
+            Vector4 shown = WorldLight;
+            Assert.That(shown.x, Is.LessThan(0f), "pushed, it darkens the world at once");
+
+            token.Dispose();
+            Assert.IsTrue(token.Released, "let go, it reads as gone");
+            Assert.AreEqual(shown, WorldLight, "but shows from where it was");
+            Wait(1f);
+            Assert.That(WorldLight.x, Is.GreaterThan(shown.x).And.LessThan(0f), "halfway, between the two");
+            Assert.That(Cover, Is.GreaterThan(0f).And.LessThan(1f), "its sky with it, though the sky itself rolls over at once");
+            using (AnimeLightDirector.Suspend())
+                Assert.AreEqual(Vector4.zero, WorldLight, "a camera that takes no director light sees none");
+            Assert.That(WorldLight.x, Is.GreaterThan(shown.x).And.LessThan(0f), "and the leave carries on after it");
+            Wait(1.5f);
+            Assert.AreEqual(Vector4.zero, WorldLight, "past its seconds, nothing left");
+            Assert.AreEqual(0f, Cover, Close);
+        }
+
+        [Test]
+        public void ALightThatTakesTimeToGo_KeepsItsAmbientColour_WhileTheWeightGoes()
+        {
+            var lit = Sky(0f, 0f);
+            lit.World.Ambient.Overrides = true;
+            lit.World.Ambient.Colour = new Color(0.8f, 0.4f, 0.2f);
+            lit.World.Ambient.Weight = 1f;
+            var token = AnimeLightDirector.Push(lit, LightLevel.Shot, leavesOver: 2f);
+            Vector4 shown = Shader.GetGlobalVector(Director.WorldAmbient);
+            Assert.Greater(shown.x, 0f, "pushed, the ambient has its colour");
+
+            token.Dispose();
+            Wait(1f);
+
+            Vector4 leaving = Shader.GetGlobalVector(Director.WorldAmbient);
+            Assert.That(leaving.w, Is.GreaterThan(0f).And.LessThan(shown.w), "halfway, it counts for less");
+            Assert.AreEqual(shown.x, leaving.x, Close, "but in its own colour: the ambient never dips toward black on its way back");
+            Assert.AreEqual(shown.z, leaving.z, Close);
+            Wait(1.5f);
+            Assert.AreEqual(Vector4.zero, Shader.GetGlobalVector(Director.WorldAmbient), "past its seconds, nothing left");
+        }
+
+        [Test]
+        public void AnotherLightPushedMeanwhile_TakesOverAtOnce()
+        {
+            AnimeLightDirector.Push(Dark(), LightLevel.Shot, leavesOver: 2f).Dispose();
+            Wait(0.5f);
+            var next = Dark();
+            next.World.Colours.Light = new Color(0.9f, 0.9f, 0.9f);
+            using (AnimeLightDirector.Push(next, LightLevel.Shot))
+                Assert.AreEqual(next.World.Colours.Light.linear.r - 1f, WorldLight.x, Close);
         }
 
         [Test]

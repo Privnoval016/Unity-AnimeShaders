@@ -1,8 +1,5 @@
 using System;
 using UnityEngine;
-#if UNITY_EDITOR
-using UnityEditor;
-#endif
 
 namespace AnimeShaders
 {
@@ -59,11 +56,9 @@ namespace AnimeShaders
     {
         #region Private Fields
 
+        private static readonly EaseRun Run = new(Move);
         private static SkyValues _from = SkyValues.Rest;
         private static SkyValues _to = SkyValues.Rest;
-        private static double _started;
-        private static float _seconds;
-        private static bool _hooked;
 
         #endregion
 
@@ -73,7 +68,7 @@ namespace AnimeShaders
         public static SkyValues Now { get; private set; } = SkyValues.Rest;
 
         /** <summary>Whether a change is still easing.</summary> */
-        public static bool Easing { get; private set; }
+        public static bool Easing => Run.Running;
 
         /** <summary>Real time, in seconds.</summary> */
         internal static Func<double> RealTime { get; } = () => Time.realtimeSinceStartupAsDouble;
@@ -101,10 +96,7 @@ namespace AnimeShaders
 
             _from = Now;
             _to = target;
-            _seconds = seconds;
-            _started = Clock();
-            Easing = true;
-            Hook();
+            Run.Begin(seconds);
         }
 
         /** <summary>Sets the sky to <paramref name="values" /> at once, ending any ease.</summary> */
@@ -113,68 +105,21 @@ namespace AnimeShaders
             Now = values;
             _from = values;
             _to = values;
-            Easing = false;
-            Unhook();
+            Run.End();
         }
 
-        /** <summary>Moves the ease to the clock's time; true when the values moved.</summary> */
-        internal static bool Advance()
-        {
-            if (!Easing)
-                return false;
-            float t = Mathf.Clamp01((float)((Clock() - _started) / _seconds));
-            Now = SkyValues.Lerp(_from, _to, t * t * (3f - 2f * t));
-            if (t >= 1f)
-            {
-                Easing = false;
-                Unhook();
-            }
-            return true;
-        }
+        /** <summary>Moves the ease on and has the moved values written.</summary> */
+        internal static void Tick() => Run.Tick();
 
         #endregion
 
         #region Helpers
 
-        private static void Hook()
+        private static void Move()
         {
-            if (_hooked)
-                return;
-            _hooked = true;
-            Application.onBeforeRender += Tick;
-#if UNITY_EDITOR
-            EditorApplication.update += TickOutsidePlay;
-#endif
-        }
-
-        private static void Unhook()
-        {
-            if (!_hooked)
-                return;
-            _hooked = false;
-            Application.onBeforeRender -= Tick;
-#if UNITY_EDITOR
-            EditorApplication.update -= TickOutsidePlay;
-#endif
-        }
-
-        /** <summary>Moves the ease on and has the moved values written.</summary> */
-        internal static void Tick()
-        {
-            if (Advance())
-                Moved();
-        }
-
-#if UNITY_EDITOR
-        /** <summary>The Editor's tick outside Play Mode (a preview, a scrubbed timeline), repainting the views it moved.</summary> */
-        private static void TickOutsidePlay()
-        {
-            if (Application.isPlaying || !Advance())
-                return;
+            Now = SkyValues.Lerp(_from, _to, Run.Share);
             Moved();
-            SceneView.RepaintAll();
         }
-#endif
 
         #endregion
     }

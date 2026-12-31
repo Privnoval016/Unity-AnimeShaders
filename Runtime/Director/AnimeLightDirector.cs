@@ -12,7 +12,8 @@ namespace AnimeShaders
      * <summary>The lights in play, stacked: each group of each channel (characters, world) takes its values from the
      * highest pushed light that sets it (a later <see cref="LightLevel" /> over an earlier; at one level the later push),
      * and the shaders' director globals are written from that whenever the stack or a pushed set changes, never per
-     * frame, except while the sky eases toward a change over its Rolls Over (<see cref="SkyEase" />). Nothing pushed,
+     * frame, except while the sky eases toward a change over its Rolls Over (<see cref="SkyEase" />) or a light removed
+     * takes its time to go (<see cref="LightToken.LeavesOver" />). Nothing pushed,
      * every global is zero (no change). Cleared, globals zeroed, as scripts reload and as play starts.</summary>
      */
     public static class AnimeLightDirector
@@ -25,7 +26,15 @@ namespace AnimeShaders
             Director.LightDirection, Director.LightColor, Director.ShadowColor, Director.Ambient, Director.Scalars,
             Director.WorldLightColor, Director.WorldShadowColor, Director.WorldAmbient, Director.WorldScalars, Director.SkyTint,
         };
-        private static readonly Vector4[] Values = new Vector4[Globals.Length];
+        private const int DirectionAt = 0;
+        private const int AmbientAt = 3;
+        private const int WorldAmbientAt = 7;
+        private const int StrengthsAt = 8;
+        private const int TintAt = 9;
+        private static readonly Vector4[] Look = new Vector4[Globals.Length];
+        private static readonly Vector4[] LookBefore = new Vector4[Globals.Length];
+        private static readonly Vector4[] LookLeft = new Vector4[Globals.Length];
+        private static readonly EaseRun Leaving = new(WriteEased);
         private static int _suspended;
         private static float _skySeconds;
         private static bool _snapPending;
@@ -51,10 +60,10 @@ namespace AnimeShaders
 
         #region Public API
 
-        /** <summary>Pushes <paramref name="set" /> at <paramref name="level" />; dispose the token to remove it.</summary> */
-        public static LightToken Push(LightSet set, LightLevel level)
+        /** <summary>Pushes <paramref name="set" /> at <paramref name="level" />; dispose the token to remove it, eased out over <paramref name="leavesOver" /> seconds. Another change of light meanwhile takes over at once.</summary> */
+        public static LightToken Push(LightSet set, LightLevel level, float leavesOver = 0f)
         {
-            var token = new LightToken(set, level);
+            var token = new LightToken(set, level, leavesOver);
             int at = Layers.Count;
             while (at > 0 && Layers[at - 1].Level > level)
                 at--;
@@ -111,7 +120,7 @@ namespace AnimeShaders
         {
             var isolation = new Isolation(new List<LightToken>(Layers));
             Layers.Clear();
-            Write(snapSky: true);
+            Write(snap: true);
             return isolation;
         }
 
@@ -125,6 +134,8 @@ namespace AnimeShaders
             _snapPending = false;
             SkyEase.Snap(SkyValues.Rest);
             _skySeconds = 0f;
+            Array.Clear(Look, 0, Look.Length);
+            Leaving.End();
             WriteNeutral();
         }
 
@@ -134,15 +145,21 @@ namespace AnimeShaders
 
         internal static void Release(LightToken token)
         {
-            if (Layers.Remove(token))
-                Write();
+            if (!Layers.Remove(token))
+                return;
+            if (token.LeavesOver > 0f && _suspended == 0)
+            {
+                for (int i = 0; i < Look.Length; i++)
+                    LookLeft[i] = LookNow(i);
+            }
+            Write(leavesOver: token.LeavesOver);
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetOnPlay()
         {
-            SkyEase.Moved -= WriteSky;
-            SkyEase.Moved += WriteSky;
+            SkyEase.Moved -= WriteEased;
+            SkyEase.Moved += WriteEased;
             Clear();
         }
 
@@ -150,8 +167,8 @@ namespace AnimeShaders
         [InitializeOnLoadMethod]
         private static void ResetOnReload()
         {
-            SkyEase.Moved -= WriteSky;
-            SkyEase.Moved += WriteSky;
+            SkyEase.Moved -= WriteEased;
+            SkyEase.Moved += WriteEased;
             Clear();
         }
 #endif
@@ -162,14 +179,15 @@ namespace AnimeShaders
             return candidate.Overrides ? candidate : chosen;
         }
 
-        private static void Write(bool snapSky = false)
+        /** <summary>Works out every group from the lights pushed and writes it: at once, or, from a light let go, over <paramref name="leavesOver" /> seconds. A leave under way carries on through a write that changes nothing.</summary> */
+        private static void Write(bool snap = false, float leavesOver = 0f)
         {
             if (_suspended > 0)
             {
-                _snapPending |= snapSky;
+                _snapPending |= snap;
                 return;
             }
-            snapSky |= _snapPending;
+            snap |= _snapPending;
             _snapPending = false;
             LightDirectionGroup direction = null;
             LightColours colours = null, worldColours = null;
@@ -195,25 +213,60 @@ namespace AnimeShaders
                 tinted = world.Sky.Overrides && world.Sky.Tint.a > 0f ? world.Sky : tinted;
             }
 
-            Values[0] = direction == null ? Vector4.zero : (Vector4)direction.TowardLight + new Vector4(0f, 0f, 0f, direction.Weight);
-            Values[1] = LessOne(colours?.Light);
-            Values[2] = LessOne(colours?.Shadow);
-            Values[3] = Ambient(ambient);
-            Values[4] = strengths == null ? Vector4.zero : new Vector4(strengths.CastShadow - 1f, strengths.Rim - 1f, strengths.Line - 1f, 0f);
-            Values[5] = LessOne(worldColours?.Light);
-            Values[6] = LessOne(worldColours?.Shadow);
-            Values[7] = Ambient(worldAmbient);
-            Values[8] = new Vector4(worldShadow == null ? 0f : worldShadow.CastShadow - 1f, 0f, 0f, 0f);
-            EaseSky(sky, tinted, snapSky);
-            SkyInto(Values);
+            Array.Copy(Look, LookBefore, Look.Length);
+            Look[DirectionAt] = direction == null ? Vector4.zero : (Vector4)direction.TowardLight + new Vector4(0f, 0f, 0f, direction.Weight);
+            Look[1] = LessOne(colours?.Light);
+            Look[2] = LessOne(colours?.Shadow);
+            Look[AmbientAt] = Ambient(ambient);
+            Look[4] = strengths == null ? Vector4.zero : new Vector4(strengths.CastShadow - 1f, strengths.Rim - 1f, strengths.Line - 1f, 0f);
+            Look[5] = LessOne(worldColours?.Light);
+            Look[6] = LessOne(worldColours?.Shadow);
+            Look[WorldAmbientAt] = Ambient(worldAmbient);
+            Look[StrengthsAt] = new Vector4(worldShadow == null ? 0f : worldShadow.CastShadow - 1f, 0f, 0f, 0f);
+            if (leavesOver > 0f)
+                Leaving.Begin(leavesOver);
+            else if (snap || LookChanged())
+                Leaving.End();
+            EaseSky(sky, tinted, snap, leavesOver);
             SetGlobals();
         }
 
-        /** <summary>Eases the sky toward what <paramref name="sky" /> and <paramref name="tinted" /> set, over the longer of this change's and the last's Rolls Over.</summary> */
-        private static void EaseSky(LightSky sky, LightSky tinted, bool snap)
+        private static bool LookChanged()
+        {
+            for (int i = 0; i < Look.Length; i++)
+            {
+                if (Look[i] != LookBefore[i])
+                    return true;
+            }
+            return false;
+        }
+
+        /** <summary>One of the look's values as it stands: on its way out while a light leaves.</summary> */
+        private static Vector4 LookNow(int index)
+        {
+            if (!Leaving.Running)
+                return Look[index];
+            return index is DirectionAt or AmbientAt or WorldAmbientAt
+                ? BetweenWeighted(LookLeft[index], Look[index], Leaving.Share)
+                : Vector4.Lerp(LookLeft[index], Look[index], Leaving.Share);
+        }
+
+        /** <summary>Between two values that hold their weight in w: each counts by its weight, so one that goes to no weight keeps its colour as it goes.</summary> */
+        private static Vector4 BetweenWeighted(Vector4 from, Vector4 to, float share)
+        {
+            float weight = Mathf.Lerp(from.w, to.w, share);
+            if (weight <= 0f)
+                return Vector4.zero;
+            Vector4 value = (from * (from.w * (1f - share)) + to * (to.w * share)) / weight;
+            value.w = weight;
+            return value;
+        }
+
+        /** <summary>Eases the sky toward what <paramref name="sky" /> and <paramref name="tinted" /> set, over the longest of this change's Rolls Over, the last's and <paramref name="leavesOver" />.</summary> */
+        private static void EaseSky(LightSky sky, LightSky tinted, bool snap, float leavesOver)
         {
             var target = new SkyValues(sky?.Brightness ?? 1f, sky?.Cover ?? 0f, tinted == null ? Color.white : Color.white * tinted.Tint.linear);
-            float seconds = Mathf.Max(_skySeconds, sky?.RollsOver ?? 0f, tinted?.RollsOver ?? 0f);
+            float seconds = Mathf.Max(leavesOver, _skySeconds, sky?.RollsOver ?? 0f, tinted?.RollsOver ?? 0f);
             _skySeconds = Mathf.Max(sky?.RollsOver ?? 0f, tinted?.RollsOver ?? 0f);
             if (snap)
                 SkyEase.Snap(target);
@@ -221,35 +274,39 @@ namespace AnimeShaders
                 SkyEase.Toward(target, seconds);
         }
 
-        /** <summary>Writes the sky as it is now into <paramref name="values" />: the world's brightness and cover, and the tint, less one.</summary> */
-        private static void SkyInto(Vector4[] values)
+        /** <summary>Moves what is easing on to the clock's time.</summary> */
+        internal static void Tick()
         {
-            SkyValues now = SkyEase.Now;
-            values[8].y = now.Brightness - 1f;
-            values[8].z = now.Cover;
-            values[9] = new Vector4(now.Tint.r - 1f, now.Tint.g - 1f, now.Tint.b - 1f, 0f);
+            SkyEase.Tick();
+            Leaving.Tick();
         }
 
-        /** <summary>Rewrites the globals as the sky eases.</summary> */
-        private static void WriteSky()
+        /** <summary>Rewrites the globals as the sky or a light leaving eases.</summary> */
+        private static void WriteEased()
         {
-            if (_suspended > 0)
-                return;
-            SkyInto(Values);
-            SetGlobals();
+            if (_suspended == 0)
+                SetGlobals();
         }
 
         private static void WriteNeutral()
         {
-            Array.Clear(Values, 0, Values.Length);
-            SetGlobals();
+            foreach (int id in Globals)
+                Shader.SetGlobalVector(id, Vector4.zero);
+            Writes++;
         }
 
-        /** <summary>Writes <see cref="Values" /> to <see cref="Globals" />, in the same order.</summary> */
+        /** <summary>Writes the look and the sky as they stand to <see cref="Globals" />, in the same order.</summary> */
         private static void SetGlobals()
         {
-            for (int i = 0; i < Globals.Length; i++)
-                Shader.SetGlobalVector(Globals[i], Values[i]);
+            SkyValues sky = SkyEase.Now;
+            for (int i = 0; i < TintAt; i++)
+            {
+                Vector4 value = LookNow(i);
+                if (i == StrengthsAt)
+                    value = new Vector4(value.x, sky.Brightness - 1f, sky.Cover, 0f);
+                Shader.SetGlobalVector(Globals[i], value);
+            }
+            Shader.SetGlobalVector(Globals[TintAt], new Vector4(sky.Tint.r - 1f, sky.Tint.g - 1f, sky.Tint.b - 1f, 0f));
             Writes++;
         }
 
@@ -293,7 +350,7 @@ namespace AnimeShaders
                     if (!token.Released)
                         Layers.Add(token);
                 }
-                Write(snapSky: true);
+                Write(snap: true);
             }
         }
 
